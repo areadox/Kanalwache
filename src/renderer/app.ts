@@ -1086,7 +1086,17 @@ function chatIncomingUi(own: string): void {
     box.textContent = '🌐 ' + text;
     box.title = 'Übersetzt mit ' + service;
     Object.assign(box.style, { fontSize: '12px', lineHeight: '1.35', color: '#a7a7b8', fontStyle: 'italic', padding: '1px 0 3px 0', overflowWrap: 'anywhere' });
+    // Der Chat scrollt nur, wenn neue Zeilen kommen – durch die nachträglich eingefügte Übersetzung wird
+    // die Zeile höher und rutscht unten aus dem Bild. War der Chat ganz unten, danach wieder nach unten scrollen.
+    let scroller: HTMLElement | null = line.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    const atBottom = !!scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
     line.appendChild(box);
+    if (scroller && atBottom) {
+      const s = scroller;
+      s.scrollTop = s.scrollHeight;
+      requestAnimationFrame(() => { s.scrollTop = s.scrollHeight; });
+    }
   };
 }
 

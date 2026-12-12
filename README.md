@@ -136,7 +136,7 @@ Nach der Anmeldung holt Kanalwache alle 2 Minuten die Benachrichtigungen deines 
 
 ## Rechtsklick
 
-In Player, Chat und Twitch-Seiten gibt es ein Rechtsklick-Menü: im Eingabefeld Rückgängig, Ausschneiden, Kopieren, Einfügen, Löschen, Alles markieren (bei Tippfehlern mit Vorschlägen); bei markiertem Text Kopieren; bei Links „Im Browser öffnen“ und „Link kopieren“; bei Bildern „Bild kopieren“.
+In Player, Chat, Twitch-Seiten und im Kanalwache-Fenster selbst (z. B. Einstellungsfelder wie API-Schlüssel) gibt es ein Rechtsklick-Menü: im Eingabefeld Rückgängig, Ausschneiden, Kopieren, Einfügen, Löschen, Alles markieren (bei Tippfehlern mit Vorschlägen); bei markiertem Text Kopieren; bei Links „Im Browser öffnen“ und „Link kopieren“; bei Bildern „Bild kopieren“.
 
 ## Chat-Verlauf
 

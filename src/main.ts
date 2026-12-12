@@ -531,42 +531,7 @@ async function init(): Promise<void> {
       e.preventDefault();
       win?.webContents.send('shortcut', name);
     });
-    // Rechtsklick-Menü (Electron bringt in eingebetteten Seiten keins mit): Ausschneiden/Kopieren/Einfügen, Links, Bilder
-    contents.on('context-menu', (_ev, p) => {
-      const items: Electron.MenuItemConstructorOptions[] = [];
-      if (p.isEditable) {
-        if (p.misspelledWord && p.dictionarySuggestions.length) {
-          for (const sug of p.dictionarySuggestions.slice(0, 5)) items.push({ label: sug, click: () => contents.replaceMisspelling(sug) });
-          items.push({ type: 'separator' });
-        }
-        items.push(
-          { label: 'Rückgängig', role: 'undo', enabled: p.editFlags.canUndo },
-          { label: 'Wiederholen', role: 'redo', enabled: p.editFlags.canRedo },
-          { type: 'separator' },
-          { label: 'Ausschneiden', role: 'cut', enabled: p.editFlags.canCut },
-          { label: 'Kopieren', role: 'copy', enabled: p.editFlags.canCopy },
-          { label: 'Einfügen', role: 'paste', enabled: p.editFlags.canPaste },
-          { label: 'Löschen', role: 'delete', enabled: p.editFlags.canDelete },
-          { type: 'separator' },
-          { label: 'Alles markieren', role: 'selectAll' },
-        );
-      } else if (p.selectionText.trim()) {
-        items.push({ label: 'Kopieren', role: 'copy' });
-      }
-      if (p.linkURL) {
-        if (items.length) items.push({ type: 'separator' });
-        items.push(
-          { label: 'Link im Browser öffnen', click: () => { if (/^https?:\/\//.test(p.linkURL)) void shell.openExternal(p.linkURL); } },
-          { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) },
-        );
-      }
-      if (p.mediaType === 'image' && p.srcURL) {
-        if (items.length) items.push({ type: 'separator' });
-        items.push({ label: 'Bild kopieren', click: () => contents.copyImageAt(p.x, p.y) });
-      }
-      if (!items.length) return;
-      Menu.buildFromTemplate(items).popup({ window: win ?? undefined });
-    });
+    attachContextMenu(contents);
     contents.setWindowOpenHandler(({ url }) => {
       if (TWITCH_URL_RE.test(url)) {
         // Twitch-Popups (z. B. Chat-Popout) im selben Login-Kontext öffnen.
@@ -614,6 +579,8 @@ function createWindow(): void {
       backgroundThrottling: false,
     },
   });
+  // Rechtsklick (Einfügen usw.) auch im Kanalwache-Fenster selbst, z. B. in den Einstellungen
+  attachContextMenu(win.webContents);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.webContents.on('before-input-event', (e, input) => {
     const name = shortcutFor(input);
@@ -648,6 +615,45 @@ function createWindow(): void {
     webPreferences.backgroundThrottling = false;
     params.partition = PARTITION;
     if (!TWITCH_URL_RE.test(params.src)) e.preventDefault();
+  });
+}
+
+/** Rechtsklick-Menü – Electron bringt keins mit: in eingebetteten Seiten und im Kanalwache-Fenster selbst (z. B. Einstellungen) */
+function attachContextMenu(contents: Electron.WebContents): void {
+  contents.on('context-menu', (_ev, p) => {
+    const items: Electron.MenuItemConstructorOptions[] = [];
+    if (p.isEditable) {
+      if (p.misspelledWord && p.dictionarySuggestions.length) {
+        for (const sug of p.dictionarySuggestions.slice(0, 5)) items.push({ label: sug, click: () => contents.replaceMisspelling(sug) });
+        items.push({ type: 'separator' });
+      }
+      items.push(
+        { label: 'Rückgängig', role: 'undo', enabled: p.editFlags.canUndo },
+        { label: 'Wiederholen', role: 'redo', enabled: p.editFlags.canRedo },
+        { type: 'separator' },
+        { label: 'Ausschneiden', role: 'cut', enabled: p.editFlags.canCut },
+        { label: 'Kopieren', role: 'copy', enabled: p.editFlags.canCopy },
+        { label: 'Einfügen', role: 'paste', enabled: p.editFlags.canPaste },
+        { label: 'Löschen', role: 'delete', enabled: p.editFlags.canDelete },
+        { type: 'separator' },
+        { label: 'Alles markieren', role: 'selectAll' },
+      );
+    } else if (p.selectionText.trim()) {
+      items.push({ label: 'Kopieren', role: 'copy' });
+    }
+    if (p.linkURL) {
+      if (items.length) items.push({ type: 'separator' });
+      items.push(
+        { label: 'Link im Browser öffnen', click: () => { if (/^https?:\/\//.test(p.linkURL)) void shell.openExternal(p.linkURL); } },
+        { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) },
+      );
+    }
+    if (p.mediaType === 'image' && p.srcURL) {
+      if (items.length) items.push({ type: 'separator' });
+      items.push({ label: 'Bild kopieren', click: () => contents.copyImageAt(p.x, p.y) });
+    }
+    if (!items.length) return;
+    Menu.buildFromTemplate(items).popup({ window: win ?? undefined });
   });
 }
 
