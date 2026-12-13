@@ -666,6 +666,7 @@ function shortcutFor(input: Electron.Input): string | null {
     if (ctrl || input.shift) return null;
     if (input.code === 'ArrowRight') return 'favnext';
     if (input.code === 'ArrowLeft') return 'favprev';
+    if (input.code === 'KeyX') return 'clip';
     const fav = input.code.match(/^(?:Digit|Numpad)([1-9])$/);
     return fav ? `fav${fav[1]}` : null;
   }

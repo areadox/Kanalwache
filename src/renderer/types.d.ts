@@ -250,7 +250,7 @@ interface WebviewEl extends HTMLElement {
   canGoBack(): boolean;
   goBack(): void;
   getURL(): string;
-  executeJavaScript(code: string): Promise<unknown>;
+  executeJavaScript(code: string, userGesture?: boolean): Promise<unknown>;
   loadURL(url: string): Promise<void>;
   insertCSS(css: string): Promise<string>;
   getWebContentsId(): number;

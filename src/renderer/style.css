@@ -689,6 +689,14 @@ main { position: relative; }
 .rec-btn:hover:not(:disabled) { background: rgba(255, 77, 94, .16); }
 .rec-btn:disabled { opacity: .6; cursor: default; }
 .rec-btn.on { background: var(--live); border-color: var(--live); color: #fff; }
+/* Clip-Knopf neben Aufnehmen */
+.clip-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; margin-right: 4px;
+  border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .04);
+  color: var(--text); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.clip-btn:hover { background: rgba(255, 255, 255, .09); color: var(--accent); }
+.clip-btn .ico { width: 16px; height: 16px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--live); }
 .rec-square { width: 9px; height: 9px; border-radius: 2px; background: #fff; animation: rec-pulse 1.4s ease-in-out infinite; }
 @keyframes rec-pulse { 50% { opacity: .35; } }
@@ -798,6 +806,8 @@ main { position: relative; }
   .seg-btn { padding: 0 8px; }
   .rec-btn:not(.on) > span:last-child { display: none; }
   .rec-btn:not(.on) { padding: 0 9px; }
+  .clip-btn > span:last-child { display: none; }
+  .clip-btn { padding: 0 8px; }
 }
 
 

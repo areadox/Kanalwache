@@ -54,6 +54,7 @@ const ICONS = {
   flame: '<svg viewBox="0 0 24 24"><path d="M12 21c-4 0-7-2.8-7-6.6 0-3.1 2-5.2 3.6-6.9.4 1.8 1.4 3 2.6 3.5C11 7.6 12.4 5 15 3c-.2 2.7.7 4.4 2 6 1.2 1.5 2 3.1 2 5.2 0 3.9-3 6.8-7 6.8Z"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z"/></svg>',
+  clip: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path d="M8 10v4M6 12h4"/></svg>',
 };
 
 function icon(name: keyof typeof ICONS): HTMLSpanElement {
@@ -707,6 +708,14 @@ function renderTabBar(): void {
             },
             h('span', { class: active.rec ? 'rec-square' : 'rec-dot' }),
             h('span', { 'data-rec-tick': active.id, text: active.rec ? recLabel(active.rec) : active.recStarting ? 'Startet …' : 'Aufnehmen' }))
+          : null,
+        canClip(active)
+          ? h('button', {
+              type: 'button',
+              class: 'clip-btn',
+              title: 'Clip erstellen (Alt+X) – öffnet Twitchs Clip-Editor',
+              onclick: () => void createClip(active),
+            }, icon('clip'), h('span', { text: 'Clip' }))
           : null,
         iconButton('refresh', 'Neu laden (Strg+R)', () => reloadTab(active)),
         iconButton('external', 'Im Browser öffnen', () => openTabExternal(active)),
@@ -1715,6 +1724,50 @@ function openTabExternal(t: Tab): void {
   void api.openExternal(isCompact(t) && t.login ? `https://www.twitch.tv/${t.login}` : t.wv.getURL() || 'https://www.twitch.tv');
 }
 
+// ---------- Clips ----------
+
+/** Klickt im Player (bzw. auf der Twitch-Seite) Twitchs eigenen Clip-Knopf; gibt es keinen, wird Twitchs Kürzel Alt+X ausgelöst. */
+const CLIP_JS = `(() => {
+  const btn = document.querySelector('button[data-a-target="player-clip-button"]')
+    || Array.from(document.querySelectorAll('button[aria-label]')).find((b) => /^(clip|clip erstellen|create clip|clip this)\\b/i.test((b.getAttribute('aria-label') || '').trim()));
+  if (btn) {
+    if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return 'disabled';
+    btn.click();
+    return 'clicked';
+  }
+  const v = document.querySelector('video');
+  if (!v) return 'noplayer';
+  const opts = { key: 'x', code: 'KeyX', keyCode: 88, which: 88, altKey: true, bubbles: true, cancelable: true };
+  for (const target of [document.activeElement || document.body, document]) target.dispatchEvent(new KeyboardEvent('keydown', opts));
+  return 'hotkey';
+})()`;
+
+function canClip(t: Tab): boolean {
+  return t.kind === 'stream' && !!t.login && !!state?.auth.loggedIn;
+}
+
+let clipBusy = false;
+async function createClip(t: Tab): Promise<void> {
+  if (!canClip(t) || clipBusy) return;
+  if (channelByLogin(t.login!)?.status?.live === false) {
+    toast(`${tabLabel(t)} ist offline – Clips gehen nur von laufenden Streams.`);
+    return;
+  }
+  if (!t.ready) { toast('Der Player lädt noch – gleich nochmal versuchen.'); return; }
+  clipBusy = true;
+  try {
+    // userGesture = true, damit Twitch das Clip-Fenster öffnen darf
+    const r = await t.wv.executeJavaScript(CLIP_JS, true);
+    if (r === 'clicked' || r === 'hotkey') toast('Clip wird erstellt – Twitchs Clip-Editor öffnet sich in einem eigenen Fenster.');
+    else if (r === 'disabled') toast('Twitch erlaubt in diesem Kanal gerade keine Clips (z. B. nur für Follower/Abonnenten oder abgeschaltet).');
+    else toast('Kein Player gefunden – Clip konnte nicht erstellt werden.');
+  } catch {
+    toast('Clip konnte nicht erstellt werden.');
+  } finally {
+    setTimeout(() => { clipBusy = false; }, 1500);
+  }
+}
+
 // ---------- Kontextmenü ----------
 
 interface MenuItem {
@@ -1766,6 +1819,9 @@ function showTabMenu(t: Tab, x: number, y: number): void {
     { label: 'Im Browser öffnen', icon: 'external', onClick: () => openTabExternal(t) },
     ...(t.kind === 'stream' && t.login && channelByLogin(t.login)
       ? [{ label: isStarred(t.login) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten', icon: 'star' as keyof typeof ICONS, hint: 'Strg+D', onClick: () => toggleStar(t.login!) }]
+      : []),
+    ...(canClip(t)
+      ? [{ label: 'Clip erstellen', icon: 'clip' as keyof typeof ICONS, hint: 'Alt+X', onClick: () => void createClip(t) }]
       : []),
     ...(t.rec || canRecord(t)
       ? [{ label: t.rec ? 'Aufnahme beenden' : 'Aufnahme starten', icon: 'record' as keyof typeof ICONS, hint: 'Strg+Umschalt+R', onClick: () => void toggleRecording(t) }]
@@ -2425,6 +2481,10 @@ function handleShortcut(name: string): void {
   } else if (name === 'star') {
     if (active?.kind === 'stream' && active.login && channelByLogin(active.login)) toggleStar(active.login);
     else toast('Favorit wird man über den Stern am Kanal oder mit Strg+D in einem Stream-Tab.');
+  } else if (name === 'clip') {
+    if (active && canClip(active)) void createClip(active);
+    else if (!state?.auth.loggedIn) toast('Clips erstellen geht nur, wenn du bei Twitch angemeldet bist.');
+    else toast('Clips gehen nur in Stream-Tabs.');
   } else if (name === 'record') {
     if (active && (active.rec || canRecord(active))) void toggleRecording(active);
     else toast('Aufnehmen geht nur in Stream-Tabs von Kanälen, in denen du Mod bist.');

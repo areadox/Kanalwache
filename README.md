@@ -20,6 +20,7 @@ Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an
 - **Kanalpunkte**: zeigt den Kontostand und einen **Bonus abholen**-Knopf, sobald der Bonus bereitsteht (siehe unten)
 - **Favoriten** ★ in einer eigenen Leiste unter den Tabs, mit Alt+1–9 und Alt+←/→ schnell durchschalten (siehe unten)
 - **Gefolgte Kanäle übernehmen**: alle Kanäle, denen du folgst, mit einem Klick in die Liste – auf Wunsch laufend abgeglichen (siehe unten)
+- **Clips**: Knopf **Clip** rechts in der zweiten Leiste (oder **Alt+X**) erstellt einen Clip vom laufenden Stream (siehe unten)
 - **Aufnahme**: Streams als Video aufnehmen – nur in Kanälen, in denen du Mod bist (siehe unten)
 - **Raids**: Raidet ein Kanal am Streamende, fragt Kanalwache mit einer Karte nach: mitraiden oder nicht (siehe unten)
 - **Twitch-Startseite**: der Tab **Twitch** (oben neben *Drops*) zeigt twitch.tv selbst – mit Twitchs eigenen Empfehlungen, Kategorien und Suche. Klickst du dort einen Kanal an, öffnet er sich als Stream-Tab in Kanalwache, die Startseite bleibt stehen. Der Ton der Startseite ist stumm. Oben: Zurück, Startseite, Neu laden, im Browser öffnen.
@@ -198,6 +199,7 @@ Es ist immer nur **ein** Stream zu hören – der, den du gerade ansiehst. Alle 
 | Alt+1 … Alt+9 | Favorit Nr. 1–9 |
 | Alt+→ / Alt+← | nächster / vorheriger Favorit (live oder offen) |
 | Strg+D | aktiven Stream zum Favoriten machen / entfernen |
+| Alt+X | Clip vom aktiven Stream erstellen |
 | Strg+Umschalt+R | Aufnahme starten / beenden (nur Mod-Kanäle) |
 
 Die Kürzel funktionieren auch, wenn gerade der Player oder Chat angeklickt ist.
@@ -212,6 +214,14 @@ Ein Stream-Tab zeigt nur den **Twitch-Player** und rechts daneben den **Twitch-C
 - Mod-Ansicht und Stream-Manager zeigen weiterhin die jeweilige Twitch-Seite.
 - Chat und alle Twitch-Seiten in Kanalwache erscheinen immer im **Dark Mode**.
 - **Als Zuschauer gezählt** wirst du, solange der Player läuft – er ist Twitchs eigener Popout-Player, angemeldet mit deinem Account. Stummschalten oder ein Tab im Hintergrund ändern daran nichts. Ist der Player pausiert, zeigt der Tab statt des roten Live-Punkts ein orangefarbenes **⏸**; ein Klick darauf setzt die Wiedergabe fort.
+
+## Clips
+
+Rechts in der zweiten Leiste steht im Stream-Tab der Knopf **Clip** (bei schmalem Fenster nur das Symbol). Ein Klick – oder **Alt+X**, oder Rechtsklick auf den Tab → *Clip erstellen* – drückt Twitchs eigenen Clip-Knopf im Player.
+
+- Twitch erstellt den Clip mit deinem Account und öffnet seinen **Clip-Editor** in einem eigenen Fenster (angemeldet wie in Kanalwache). Dort Ausschnitt und Titel festlegen und veröffentlichen.
+- Geht nur, wenn du angemeldet bist und der Kanal live ist. Hat der Kanal Clips eingeschränkt (z. B. nur Follower/Abonnenten) oder abgeschaltet, sagt Kanalwache Bescheid bzw. zeigt Twitch den Hinweis.
+- Funktioniert in jedem Kanal, nicht nur in Mod-Kanälen – auch in der Mod-Ansicht und mit ganzer Twitch-Seite.
 
 ## Aufnahme (nur Mod-Kanäle)
 
