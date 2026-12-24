@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { Language, tr } from './i18n';
 import { GiveawayRules, sanitizeRules } from './rules';
 
 export interface ChannelConfig {
@@ -19,6 +20,8 @@ export interface Settings {
   closeToTray: boolean;
   startInTray: boolean;
   autostart: boolean;
+  /** Sprache der Oberfläche; „auto“ = Deutsch auf deutschem Windows, sonst Englisch */
+  language: Language;
   muteAutoOpened: boolean;
   closeTabWhenOffline: boolean;
   /** Chat der Live-Kanäle mitlesen und Giveaways erkennen */
@@ -90,7 +93,7 @@ export const DEFAULT_QUICK_MESSAGES: QuickMessage[] = [
 ];
 
 export function sanitizeQuickMessages(raw: unknown): QuickMessage[] {
-  if (!Array.isArray(raw)) return DEFAULT_QUICK_MESSAGES.map((m) => ({ ...m }));
+  if (!Array.isArray(raw)) return DEFAULT_QUICK_MESSAGES.map((m) => ({ label: tr(m.label), text: tr(m.text) }));
   const out: QuickMessage[] = [];
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
@@ -126,6 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
   startInTray: false,
   autostart: false,
+  language: 'auto',
   muteAutoOpened: true,
   closeTabWhenOffline: true,
   giveawayHelper: true,
@@ -223,6 +227,7 @@ export class Store {
       settings.autoClaimDrops = false;
     }
     if (!['high', 'medium', 'low'].includes(settings.recordQuality)) settings.recordQuality = 'high';
+    if (!['auto', 'de', 'en'].includes(settings.language)) settings.language = 'auto';
     return {
       own: sanitizeChannel(raw.own, { autoOpen: false, notify: false, openAsMod: false, fromFollows: false }),
       favorites,

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, session, shell, Tray, webContents } from 'electron';
 import { RecordingFiles } from './recorder';
+import { currentLanguage, locale, setLanguage, tr } from './i18n';
 import { extractRaidTarget } from './raid';
 import { Updater } from './updater';
 import * as path from 'node:path';
@@ -37,7 +38,7 @@ let authToken: string | null = null;
 let followsCache: { at: number; token: string; list: FollowedChannel[] } | null = null;
 
 async function loadFollows(force: boolean): Promise<FollowedChannel[]> {
-  if (!authToken) throw new Error('Dafür musst du bei Twitch angemeldet sein.');
+  if (!authToken) throw new Error(tr('Dafür musst du bei Twitch angemeldet sein.'));
   if (!force && followsCache && followsCache.token === authToken && Date.now() - followsCache.at < 2 * 60_000) return followsCache.list;
   const list = await fetchFollows(authToken);
   followsCache = { at: Date.now(), token: authToken, list };
@@ -80,8 +81,8 @@ async function syncFollows(): Promise<void> {
       syncChat();
       saveAndPush(true);
       win?.webContents.send('toast', [
-        added ? `${added} neue${added === 1 ? 'r gefolgter Kanal' : ' gefolgte Kanäle'} hinzugefügt` : '',
-        removed ? `${removed} entfolgte${removed === 1 ? 'r Kanal' : ' Kanäle'} entfernt` : '',
+        added ? tr`${added} neue${added === 1 ? tr('r gefolgter Kanal') : tr(' gefolgte Kanäle')} hinzugefügt` : '',
+        removed ? tr`${removed} entfolgte${removed === 1 ? tr('r Kanal') : tr(' Kanäle')} entfernt` : '',
       ].filter(Boolean).join(', ') + '.');
     }
   } catch {
@@ -288,8 +289,8 @@ const detector = new GiveawayDetector(() => auth.user?.toLowerCase() ?? null, ru
     if (!store.config.settings.giveawayNotify || !Notification.isSupported()) return;
     const name = statuses.get(g.channel)?.displayName ?? g.channel;
     const n = new Notification({
-      title: `🎁 Giveaway bei ${name}`,
-      body: `Teilnahme mit ${g.entry}${g.sourceName ? ` – angekündigt von ${g.sourceName}` : ''}. Klicken zum Teilnehmen.`,
+      title: tr`🎁 Giveaway bei ${name}`,
+      body: tr`Teilnahme mit ${g.entry}${g.sourceName ? tr` – angekündigt von ${g.sourceName}` : ''}. Klicken zum Teilnehmen.`,
       icon: iconPath(),
     });
     n.on('click', () => {
@@ -303,8 +304,8 @@ const detector = new GiveawayDetector(() => auth.user?.toLowerCase() ?? null, ru
     if (!g.joined || !store.config.settings.giveawayNotify || !Notification.isSupported()) return;
     const name = statuses.get(g.channel)?.displayName ?? g.channel;
     const n = new Notification({
-      title: `Giveaway bei ${name} ist ausgelost`,
-      body: `Gewonnen ${winners.length === 1 ? 'hat' : 'haben'} ${winners.join(', ')} – diesmal leider nicht du.`,
+      title: tr`Giveaway bei ${name} ist ausgelost`,
+      body: tr`Gewonnen ${winners.length === 1 ? 'hat' : 'haben'} ${winners.join(', ')} – diesmal leider nicht du.`,
       icon: iconPath(),
       silent: true,
     });
@@ -318,7 +319,7 @@ const detector = new GiveawayDetector(() => auth.user?.toLowerCase() ?? null, ru
     const name = statuses.get(channel)?.displayName ?? channel;
     if (Notification.isSupported()) {
       const n = new Notification({
-        title: `🏆 Du hast bei ${name} gewonnen!`,
+        title: tr`🏆 Du hast bei ${name} gewonnen!`,
         body: `${by}: ${announcement}`.slice(0, 220),
         icon: iconPath(),
         urgency: 'critical',
@@ -357,12 +358,12 @@ function finishSend(channel: string, error: string | null): void {
 async function sendChat(channelRaw: unknown, textRaw: unknown): Promise<{ ok: boolean; error?: string }> {
   const channel = typeof channelRaw === 'string' ? normalizeLogin(channelRaw) : null;
   const text = typeof textRaw === 'string' ? textRaw.replace(/[\r\n]+/g, ' ').trim().slice(0, 500) : '';
-  if (!channel || !text) return { ok: false, error: 'Leere Nachricht.' };
-  if (/^[/.]/.test(text)) return { ok: false, error: 'Befehle mit / oder . gehen über die Schnellleiste nicht – nur normale Nachrichten und !befehle.' };
-  if (!auth.loggedIn) return { ok: false, error: 'Zum Schreiben musst du bei Twitch angemeldet sein.' };
-  if (pendingSends.has(channel)) return { ok: false, error: 'Die letzte Nachricht wird noch gesendet.' };
+  if (!channel || !text) return { ok: false, error: tr('Leere Nachricht.') };
+  if (/^[/.]/.test(text)) return { ok: false, error: tr('Befehle mit / oder . gehen über die Schnellleiste nicht – nur normale Nachrichten und !befehle.') };
+  if (!auth.loggedIn) return { ok: false, error: tr('Zum Schreiben musst du bei Twitch angemeldet sein.') };
+  if (pendingSends.has(channel)) return { ok: false, error: tr('Die letzte Nachricht wird noch gesendet.') };
   const since = Date.now() - (lastSend.get(channel) ?? 0);
-  if (since < 1500) return { ok: false, error: 'Nicht so schnell – kurz warten.' };
+  if (since < 1500) return { ok: false, error: tr('Nicht so schnell – kurz warten.') };
   // Kanal ggf. erst betreten
   if (!chat.isJoined(channel)) {
     openTabChannels.add(channel);
@@ -373,11 +374,11 @@ async function sendChat(channelRaw: unknown, textRaw: unknown): Promise<{ ok: bo
     return {
       ok: false,
       error: chat.authProblem
-        ? 'Twitch nimmt den Login für den Chat nicht an. In den Einstellungen ab- und wieder anmelden.'
-        : 'Der Chat ist gerade nicht verbunden – gleich nochmal versuchen.',
+        ? tr('Twitch nimmt den Login für den Chat nicht an. In den Einstellungen ab- und wieder anmelden.')
+        : tr('Der Chat ist gerade nicht verbunden – gleich nochmal versuchen.'),
     };
   }
-  if (!chat.send(channel, text)) return { ok: false, error: 'Senden ging nicht – Chat noch nicht bereit.' };
+  if (!chat.send(channel, text)) return { ok: false, error: tr('Senden ging nicht – Chat noch nicht bereit.') };
   lastSend.set(channel, Date.now());
   // Twitch bestätigt mit USERSTATE oder lehnt mit NOTICE ab (z. B. Follower-only, Slow-Mode)
   const error = await new Promise<string | null>((resolve) => {
@@ -388,15 +389,15 @@ async function sendChat(channelRaw: unknown, textRaw: unknown): Promise<{ ok: bo
 }
 
 function noticeText(msgId: string, fallback: string): string {
-  if (msgId.startsWith('msg_followersonly')) return 'In diesem Chat dürfen nur Follower schreiben.';
-  if (msgId === 'msg_subsonly') return 'In diesem Chat dürfen nur Abonnenten schreiben.';
-  if (msgId === 'msg_emoteonly') return 'Der Chat ist im Emote-Modus.';
-  if (msgId === 'msg_duplicate') return 'Dieselbe Nachricht wurde gerade schon gesendet – kurz warten.';
-  if (msgId === 'msg_slowmode' || msgId === 'msg_ratelimit') return 'Slow-Mode – bitte kurz warten und nochmal.';
-  if (msgId === 'msg_banned' || msgId === 'msg_channel_blocked') return 'Du bist in diesem Kanal gebannt.';
-  if (msgId === 'msg_timedout') return 'Du hast gerade einen Timeout in diesem Kanal.';
-  if (msgId.startsWith('msg_verified_email') || msgId.includes('verified_phone')) return 'Der Kanal verlangt eine bestätigte E-Mail oder Telefonnummer.';
-  return fallback || 'Twitch hat die Nachricht abgelehnt.';
+  if (msgId.startsWith('msg_followersonly')) return tr('In diesem Chat dürfen nur Follower schreiben.');
+  if (msgId === 'msg_subsonly') return tr('In diesem Chat dürfen nur Abonnenten schreiben.');
+  if (msgId === 'msg_emoteonly') return tr('Der Chat ist im Emote-Modus.');
+  if (msgId === 'msg_duplicate') return tr('Dieselbe Nachricht wurde gerade schon gesendet – kurz warten.');
+  if (msgId === 'msg_slowmode' || msgId === 'msg_ratelimit') return tr('Slow-Mode – bitte kurz warten und nochmal.');
+  if (msgId === 'msg_banned' || msgId === 'msg_channel_blocked') return tr('Du bist in diesem Kanal gebannt.');
+  if (msgId === 'msg_timedout') return tr('Du hast gerade einen Timeout in diesem Kanal.');
+  if (msgId.startsWith('msg_verified_email') || msgId.includes('verified_phone')) return tr('Der Kanal verlangt eine bestätigte E-Mail oder Telefonnummer.');
+  return fallback || tr('Twitch hat die Nachricht abgelehnt.');
 }
 
 function finishJoin(channel: string, error: string | null): void {
@@ -409,20 +410,20 @@ function finishJoin(channel: string, error: string | null): void {
 
 function joinGiveaway(id: string, entryInput: string): { ok: boolean; error?: string } {
   const g = detector.get(id);
-  if (!g || g.state === 'ended') return { ok: false, error: 'Das Giveaway ist schon vorbei.' };
+  if (!g || g.state === 'ended') return { ok: false, error: tr('Das Giveaway ist schon vorbei.') };
   const entry = entryInput.trim().replace(/\s+/g, ' ');
-  if (!ENTRY_RE.test(entry)) return { ok: false, error: 'Nur Befehle wie „!join“ oder „!ticket 5“ sind erlaubt.' };
-  if (!auth.loggedIn) return { ok: false, error: 'Zum Teilnehmen musst du bei Twitch angemeldet sein.' };
+  if (!ENTRY_RE.test(entry)) return { ok: false, error: tr('Nur Befehle wie „!join“ oder „!ticket 5“ sind erlaubt.') };
+  if (!auth.loggedIn) return { ok: false, error: tr('Zum Teilnehmen musst du bei Twitch angemeldet sein.') };
   if (!chat.canSend) {
     return {
       ok: false,
       error: chat.authProblem
-        ? 'Twitch nimmt den Login für den Chat nicht an. Melde dich in den Einstellungen ab und wieder an.'
-        : 'Der Chat ist gerade nicht verbunden – gleich nochmal versuchen.',
+        ? tr('Twitch nimmt den Login für den Chat nicht an. Melde dich in den Einstellungen ab und wieder an.')
+        : tr('Der Chat ist gerade nicht verbunden – gleich nochmal versuchen.'),
     };
   }
-  if (pendingJoins.has(g.channel)) return { ok: false, error: 'In diesem Kanal wird gerade schon gesendet.' };
-  if (!chat.send(g.channel, entry)) return { ok: false, error: 'Senden ging nicht – Chat noch nicht bereit.' };
+  if (pendingJoins.has(g.channel)) return { ok: false, error: tr('In diesem Kanal wird gerade schon gesendet.') };
+  if (!chat.send(g.channel, entry)) return { ok: false, error: tr('Senden ging nicht – Chat noch nicht bereit.') };
   // Twitch bestätigt eine angenommene Nachricht mit USERSTATE, eine abgelehnte mit NOTICE.
   const timer = setTimeout(() => finishJoin(g.channel, null), 5000);
   pendingJoins.set(g.channel, { id, timer });
@@ -502,7 +503,9 @@ async function init(): Promise<void> {
   Menu.setApplicationMenu(null);
   // Twitch-Seiten sollen immer dunkel erscheinen
   nativeTheme.themeSource = 'dark';
+  setLanguage('auto', app.getLocale());
   store = new Store(app.getPath('userData'));
+  setLanguage(store.config.settings.language, app.getLocale());
 
   const ses = session.fromPartition(PARTITION);
   // Twitch soll einen normalen Chrome sehen, nicht „Electron“.
@@ -581,7 +584,7 @@ function createWindow(): void {
   });
   // Rechtsklick (Einfügen usw.) auch im Kanalwache-Fenster selbst, z. B. in den Einstellungen
   attachContextMenu(win.webContents);
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  loadPage();
   win.webContents.on('before-input-event', (e, input) => {
     const name = shortcutFor(input);
     if (!name) return;
@@ -598,8 +601,8 @@ function createWindow(): void {
       if (!trayHintShown && Notification.isSupported()) {
         trayHintShown = true;
         new Notification({
-          title: 'Kanalwache läuft weiter',
-          body: 'Die App wartet im Infobereich auf Live-Kanäle. Beenden über das Symbol unten rechts.',
+          title: tr('Kanalwache läuft weiter'),
+          body: tr('Die App wartet im Infobereich auf Live-Kanäle. Beenden über das Symbol unten rechts.'),
           icon: iconPath(),
           silent: true,
         }).show();
@@ -628,29 +631,29 @@ function attachContextMenu(contents: Electron.WebContents): void {
         items.push({ type: 'separator' });
       }
       items.push(
-        { label: 'Rückgängig', role: 'undo', enabled: p.editFlags.canUndo },
-        { label: 'Wiederholen', role: 'redo', enabled: p.editFlags.canRedo },
+        { label: tr('Rückgängig'), role: 'undo', enabled: p.editFlags.canUndo },
+        { label: tr('Wiederholen'), role: 'redo', enabled: p.editFlags.canRedo },
         { type: 'separator' },
-        { label: 'Ausschneiden', role: 'cut', enabled: p.editFlags.canCut },
-        { label: 'Kopieren', role: 'copy', enabled: p.editFlags.canCopy },
-        { label: 'Einfügen', role: 'paste', enabled: p.editFlags.canPaste },
-        { label: 'Löschen', role: 'delete', enabled: p.editFlags.canDelete },
+        { label: tr('Ausschneiden'), role: 'cut', enabled: p.editFlags.canCut },
+        { label: tr('Kopieren'), role: 'copy', enabled: p.editFlags.canCopy },
+        { label: tr('Einfügen'), role: 'paste', enabled: p.editFlags.canPaste },
+        { label: tr('Löschen'), role: 'delete', enabled: p.editFlags.canDelete },
         { type: 'separator' },
-        { label: 'Alles markieren', role: 'selectAll' },
+        { label: tr('Alles markieren'), role: 'selectAll' },
       );
     } else if (p.selectionText.trim()) {
-      items.push({ label: 'Kopieren', role: 'copy' });
+      items.push({ label: tr('Kopieren'), role: 'copy' });
     }
     if (p.linkURL) {
       if (items.length) items.push({ type: 'separator' });
       items.push(
-        { label: 'Link im Browser öffnen', click: () => { if (/^https?:\/\//.test(p.linkURL)) void shell.openExternal(p.linkURL); } },
-        { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) },
+        { label: tr('Link im Browser öffnen'), click: () => { if (/^https?:\/\//.test(p.linkURL)) void shell.openExternal(p.linkURL); } },
+        { label: tr('Link kopieren'), click: () => clipboard.writeText(p.linkURL) },
       );
     }
     if (p.mediaType === 'image' && p.srcURL) {
       if (items.length) items.push({ type: 'separator' });
-      items.push({ label: 'Bild kopieren', click: () => contents.copyImageAt(p.x, p.y) });
+      items.push({ label: tr('Bild kopieren'), click: () => contents.copyImageAt(p.x, p.y) });
     }
     if (!items.length) return;
     Menu.buildFromTemplate(items).popup({ window: win ?? undefined });
@@ -699,6 +702,11 @@ function showWindow(): void {
   win.focus();
 }
 
+/** Lädt die Oberfläche in der eingestellten Sprache. */
+function loadPage(): void {
+  void win?.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { lang: currentLanguage() } });
+}
+
 function createTray(): void {
   const img = nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 });
   tray = new Tray(img);
@@ -715,10 +723,10 @@ function updateTrayMenu(): void {
     .filter((s): s is ChannelStatus => !!s && s.live);
   const items: Electron.MenuItemConstructorOptions[] = [];
   if (live.length) {
-    items.push({ label: 'Gerade live', enabled: false });
+    items.push({ label: tr('Gerade live'), enabled: false });
     for (const s of live) {
       items.push({
-        label: `${s.displayName}${s.viewers != null ? `  (${s.viewers.toLocaleString('de-DE')})` : ''}`,
+        label: `${s.displayName}${s.viewers != null ? `  (${s.viewers.toLocaleString(locale())})` : ''}`,
         click: () => {
           showWindow();
           openChannel(s.login, false);
@@ -730,7 +738,7 @@ function updateTrayMenu(): void {
   const openGiveaways = detector.list().filter((g: Giveaway) => g.state === 'open');
   if (openGiveaways.length) {
     items.push({
-      label: `🎁 ${openGiveaways.length} offene${openGiveaways.length === 1 ? 's Giveaway' : ' Giveaways'}`,
+      label: openGiveaways.length === 1 ? tr`🎁 ${openGiveaways.length} offenes Giveaway` : tr`🎁 ${openGiveaways.length} offene Giveaways`,
       click: () => {
         showWindow();
         win?.webContents.send('show-giveaways');
@@ -741,7 +749,7 @@ function updateTrayMenu(): void {
   const unread = notifs ? notifUnread() : 0;
   if (unread) {
     items.push({
-      label: `🔔 ${unread} neue Twitch-Benachrichtigung${unread === 1 ? '' : 'en'}`,
+      label: unread === 1 ? tr`🔔 ${unread} neue Twitch-Benachrichtigung` : tr`🔔 ${unread} neue Twitch-Benachrichtigungen`,
       click: () => {
         showWindow();
         win?.webContents.send('shortcut', 'notifs');
@@ -749,14 +757,14 @@ function updateTrayMenu(): void {
     }, { type: 'separator' });
   }
   if (updater?.state.kind === 'ready') {
-    items.push({ label: `⬆ Update auf ${updater.state.version} installieren`, click: () => updater.installNow() }, { type: 'separator' });
+    items.push({ label: tr`⬆ Update auf ${updater.state.version} installieren`, click: () => updater.installNow() }, { type: 'separator' });
   }
   items.push(
-    { label: 'Kanalwache öffnen', click: showWindow },
-    { label: 'Jetzt prüfen', click: () => schedulePoll(0) },
+    { label: tr('Kanalwache öffnen'), click: showWindow },
+    { label: tr('Jetzt prüfen'), click: () => schedulePoll(0) },
     { type: 'separator' },
     {
-      label: 'Beenden',
+      label: tr('Beenden'),
       click: () => {
         quitting = true;
         app.quit();
@@ -764,7 +772,7 @@ function updateTrayMenu(): void {
     },
   );
   tray.setContextMenu(Menu.buildFromTemplate(items));
-  tray.setToolTip(live.length ? `Kanalwache – ${live.length} live` : 'Kanalwache – niemand live');
+  tray.setToolTip(live.length ? tr`Kanalwache – ${live.length} live` : tr('Kanalwache – niemand live'));
 }
 
 function applyAutostart(): void {
@@ -863,8 +871,8 @@ function onWentLive(s: ChannelStatus, atStartup: boolean): void {
   if (!cfg) return;
   if (cfg.notify && !atStartup && Notification.isSupported()) {
     const n = new Notification({
-      title: `${s.displayName} ist live`,
-      body: [s.title, s.game].filter(Boolean).join(' · ') || 'Jetzt reinschauen',
+      title: tr`${s.displayName} ist live`,
+      body: [s.title, s.game].filter(Boolean).join(' · ') || tr('Jetzt reinschauen'),
       icon: iconPath(),
     });
     n.on('click', () => {
@@ -908,6 +916,7 @@ function buildState() {
     quickMessages: store.config.quickMessages,
     update: { state: updater.state, version: app.getVersion(), portable: updater.portable, supported: updater.supported },
     broadcaster: ownBroadcasterLogin(),
+    systemLanguage: app.getLocale().toLowerCase().startsWith('de') ? 'de' : 'en',
     giveawayRules: store.config.giveawayRules,
     defaultRules: DEFAULT_RULES,
     chat: { connected: chat.connected, canSend: chat.canSend, authProblem: chat.authProblem },
@@ -933,9 +942,9 @@ function registerIpc(): void {
 
   ipcMain.handle('add-channel', (_e, input: unknown) => {
     const login = typeof input === 'string' ? normalizeLogin(input) : null;
-    if (!login) return { ok: false, error: 'Das sieht nicht nach einem Twitch-Kanalnamen aus.' };
-    if (store.config.own?.login === login) return { ok: false, error: 'Das ist schon dein eigener Kanal.' };
-    if (store.config.favorites.some((f) => f.login === login)) return { ok: false, error: 'Der Kanal ist schon in der Liste.' };
+    if (!login) return { ok: false, error: tr('Das sieht nicht nach einem Twitch-Kanalnamen aus.') };
+    if (store.config.own?.login === login) return { ok: false, error: tr('Das ist schon dein eigener Kanal.') };
+    if (store.config.favorites.some((f) => f.login === login)) return { ok: false, error: tr('Der Kanal ist schon in der Liste.') };
     store.config.favorites.push({ login, autoOpen: true, notify: true, openAsMod: false, fromFollows: false });
     store.config.ignoredFollows = store.config.ignoredFollows.filter((l) => l !== login);
     saveAndPush(true);
@@ -952,7 +961,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('import-follows', async (_e, logins: unknown, opts: unknown) => {
-    if (!Array.isArray(logins)) return { ok: false, error: 'Ungültige Anfrage.' };
+    if (!Array.isArray(logins)) return { ok: false, error: tr('Ungültige Anfrage.') };
     const o = (opts && typeof opts === 'object' ? opts : {}) as Record<string, unknown>;
     const s = store.config.settings;
     s.followNotify = o.notify !== false;
@@ -1020,11 +1029,20 @@ function registerIpc(): void {
       return { ok: true };
     }
     const login = typeof input === 'string' ? normalizeLogin(input) : null;
-    if (!login) return { ok: false, error: 'Das sieht nicht nach einem Twitch-Kanalnamen aus.' };
+    if (!login) return { ok: false, error: tr('Das sieht nicht nach einem Twitch-Kanalnamen aus.') };
     store.config.favorites = store.config.favorites.filter((f) => f.login !== login);
     store.config.own = { login, autoOpen: false, notify: false, openAsMod: false, fromFollows: false };
     saveAndPush(true);
     return { ok: true };
+  });
+
+  // Neue Sprache übernehmen: Fenster in der eingestellten Sprache neu laden
+  ipcMain.handle('apply-language', () => {
+    if (recordings.count) return false;
+    setLanguage(store.config.settings.language, app.getLocale());
+    updateTrayMenu();
+    loadPage();
+    return true;
   });
 
   ipcMain.handle('update-settings', (_e, patch: unknown) => {
@@ -1034,6 +1052,7 @@ function registerIpc(): void {
     for (const key of ['closeToTray', 'startInTray', 'autostart', 'muteAutoOpened', 'closeTabWhenOffline', 'giveawayHelper', 'giveawayNotify', 'autoClaimPoints', 'syncFollows', 'followNotify', 'followAutoOpen', 'fullPage', 'singleAudio', 'showFavBar', 'raidPrompt', 'autoUpdate', 'twitchNotifs', 'twitchNotifPopup', 'dropsCheck', 'autoClaimDrops', 'dropsNotify', 'showStreaks', 'translateChat', 'translateIncoming'] as const) {
       if (typeof p[key] === 'boolean') s[key] = p[key] as boolean;
     }
+    if (p.language === 'auto' || p.language === 'de' || p.language === 'en') s.language = p.language;
     if (typeof p.pollSeconds === 'number') s.pollSeconds = clampPoll(p.pollSeconds);
     if (p.recordQuality === 'high' || p.recordQuality === 'medium' || p.recordQuality === 'low') s.recordQuality = p.recordQuality;
     if (typeof p.deeplKey === 'string') s.deeplKey = p.deeplKey.trim().slice(0, 100);
@@ -1056,7 +1075,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('giveaway-join', (_e, id: unknown, entry: unknown) => {
-    if (typeof id !== 'string' || typeof entry !== 'string') return { ok: false, error: 'Ungültige Anfrage.' };
+    if (typeof id !== 'string' || typeof entry !== 'string') return { ok: false, error: tr('Ungültige Anfrage.') };
     return joinGiveaway(id, entry);
   });
 
@@ -1096,19 +1115,19 @@ function registerIpc(): void {
 
   // Aufnahmen – nur in Kanälen, in denen du Moderator bist
   ipcMain.handle('rec-source-id', (e, wcId: unknown, login: unknown) => {
-    if (typeof login !== 'string' || !isModOn(login)) throw new Error('Aufnehmen geht nur in Kanälen, in denen du Mod bist.');
+    if (typeof login !== 'string' || !isModOn(login)) throw new Error(tr('Aufnehmen geht nur in Kanälen, in denen du Mod bist.'));
     const wc = typeof wcId === 'number' ? webContents.fromId(wcId) : undefined;
-    if (!wc || wc.getType() !== 'webview') throw new Error('Player nicht gefunden.');
+    if (!wc || wc.getType() !== 'webview') throw new Error(tr('Player nicht gefunden.'));
     return wc.getMediaSourceId(e.sender);
   });
 
   ipcMain.handle('rec-start', (_e, login: unknown, ext: unknown) => {
-    if (typeof login !== 'string' || !isModOn(login)) return { ok: false, error: 'Aufnehmen geht nur in Kanälen, in denen du Mod bist.' };
+    if (typeof login !== 'string' || !isModOn(login)) return { ok: false, error: tr('Aufnehmen geht nur in Kanälen, in denen du Mod bist.') };
     try {
       const r = recordings.start(recordDir(), login, ext === 'webm' ? 'webm' : 'mp4');
       return { ok: true, ...r };
     } catch (err) {
-      return { ok: false, error: `Datei konnte nicht angelegt werden: ${err instanceof Error ? err.message : err}` };
+      return { ok: false, error: tr`Datei konnte nicht angelegt werden: ${err instanceof Error ? err.message : err}` };
     }
   });
 
@@ -1129,7 +1148,7 @@ function registerIpc(): void {
   ipcMain.handle('rec-choose-dir', async () => {
     if (!win) return null;
     const r = await dialog.showOpenDialog(win, {
-      title: 'Ordner für Aufnahmen wählen',
+      title: tr('Ordner für Aufnahmen wählen'),
       defaultPath: recordDir(),
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -1158,8 +1177,8 @@ function registerIpc(): void {
     if (win?.isVisible() && win.isFocused()) return;
     const from = statuses.get(source)?.displayName ?? source;
     const n = new Notification({
-      title: `⚔ ${from} raidet ${target}`,
-      body: 'Klicken, um mitzuraiden oder abzulehnen.',
+      title: tr`⚔ ${from} raidet ${target}`,
+      body: tr('Klicken, um mitzuraiden oder abzulehnen.'),
       icon: iconPath(),
       timeoutType: 'never',
     });
@@ -1197,7 +1216,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('translate', async (_e, text: unknown, from: unknown, to: unknown, detect: unknown, kind: unknown) => {
-    if (typeof text !== 'string' || typeof from !== 'string' || typeof to !== 'string' || !/^[a-z]{2}$/.test(from) || !/^[a-z]{2}$/.test(to)) return { ok: false, error: 'Ungültig.' };
+    if (typeof text !== 'string' || typeof from !== 'string' || typeof to !== 'string' || !/^[a-z]{2}$/.test(from) || !/^[a-z]{2}$/.test(to)) return { ok: false, error: tr('Ungültig.') };
     const s = store.config.settings;
     // Chat (eingehend) hat einen eigenen Dienst – außer er steht auf „wie bei der Eingabe“
     const own = kind === 'in' && s.translateInService !== 'same';

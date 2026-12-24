@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('kanalwache', {
   setStarred: (list: string[]) => ipcRenderer.invoke('set-starred', list),
   raidNotify: (source: string, target: string) => ipcRenderer.invoke('raid-notify', source, target),
   onRaid: (cb: (r: unknown) => void) => ipcRenderer.on('raid', (_e, r) => cb(r)),
+  applyLanguage: () => ipcRenderer.invoke('apply-language'),
   updateCheck: () => ipcRenderer.invoke('update-check'),
   updateDownload: () => ipcRenderer.invoke('update-download'),
   updateInstall: () => ipcRenderer.invoke('update-install'),

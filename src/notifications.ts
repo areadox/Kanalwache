@@ -1,4 +1,5 @@
 import { net } from 'electron';
+import { tr } from './i18n';
 
 const GQL_URL = 'https://gql.twitch.tv/gql';
 const WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
@@ -96,8 +97,8 @@ export async function fetchTwitchNotifications(token: string): Promise<TwitchNot
       headers: { 'Client-ID': WEB_CLIENT_ID, Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: buildQuery(fields) }),
     });
-    if (res.status === 401) throw new Error('Twitch-Login abgelaufen – bitte ab- und wieder anmelden.');
-    if (!res.ok) throw new Error(`Twitch antwortet mit HTTP ${res.status}`);
+    if (res.status === 401) throw new Error(tr('Twitch-Login abgelaufen – bitte ab- und wieder anmelden.'));
+    if (!res.ok) throw new Error(tr`Twitch antwortet mit HTTP ${res.status}`);
     const json = (await res.json()) as any;
     const errors: any[] = Array.isArray(json?.errors) ? json.errors : [];
     if (errors.length) {
@@ -111,14 +112,14 @@ export async function fetchTwitchNotifications(token: string): Promise<TwitchNot
       // Unbekanntes Unterfeld der Aktionen → Aktionen ganz weglassen
       if (!drop.length && bad.size && !bad.has('notifications')) drop = fields.filter((f) => f.startsWith('actions'));
       if (drop.some((f) => REQUIRED.has(f)) || bad.has('notifications') || !drop.length) {
-        throw new Error('Twitch stellt die Benachrichtigungen gerade nicht bereit.');
+        throw new Error(tr('Twitch stellt die Benachrichtigungen gerade nicht bereit.'));
       }
       for (const f of drop) knownBad.add(f);
       fields = fields.filter((f) => !drop.includes(f));
       continue;
     }
     const conn = json?.data?.currentUser?.notifications;
-    if (!json?.data?.currentUser) throw new Error('Nicht angemeldet.');
+    if (!json?.data?.currentUser) throw new Error(tr('Nicht angemeldet.'));
     const edges: any[] = Array.isArray(conn?.edges) ? conn.edges : [];
     const out: TwitchNotification[] = [];
     for (const e of edges) {
@@ -127,7 +128,7 @@ export async function fetchTwitchNotifications(token: string): Promise<TwitchNot
     }
     return out;
   }
-  throw new Error('Twitch stellt die Benachrichtigungen gerade nicht bereit.');
+  throw new Error(tr('Twitch stellt die Benachrichtigungen gerade nicht bereit.'));
 }
 
 /** Für Tests: gemerkte unbekannte Felder vergessen */

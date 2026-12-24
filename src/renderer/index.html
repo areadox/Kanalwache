@@ -264,6 +264,13 @@
         <h3><span class="st-ico" data-icon="gear"></span>Programm &amp; Updates</h3>
         
         <div class="st-card">
+          <div class="st-row"><span class="st-text"><span class="st-title">Sprache / Language</span><span class="st-desc" id="lang-hint" hidden>Zum Übernehmen wird das Fenster neu geladen – offene Tabs schließen sich dabei.</span></span>
+            <span class="st-btns"><button type="button" class="btn small" id="btn-lang" hidden>Anwenden</button>
+            <select data-setting="language" id="set-lang" aria-label="Sprache / Language">
+              <option value="auto">Automatisch (wie Windows)</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select></span></div>
           <label class="st-row"><span class="st-text"><span class="st-title">Beim Schließen im Infobereich weiterlaufen</span><span class="st-desc">Kanalwache prüft dann weiter, wer live geht.</span></span><input type="checkbox" class="switch" data-setting="closeToTray"></label>
           <label class="st-row"><span class="st-text"><span class="st-title">Versteckt im Infobereich starten</span></span><input type="checkbox" class="switch" data-setting="startInTray"></label>
           <label class="st-row"><span class="st-text"><span class="st-title">Mit Windows starten</span></span><input type="checkbox" class="switch" data-setting="autostart"></label>

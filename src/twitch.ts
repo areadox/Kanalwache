@@ -1,4 +1,5 @@
 import { net } from 'electron';
+import { tr } from './i18n';
 
 export interface ChannelStatus {
   login: string;
@@ -42,7 +43,7 @@ async function fetchViaGql(logins: string[]): Promise<Map<string, ChannelStatus>
       headers: { 'Client-ID': WEB_CLIENT_ID, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query }),
     });
-    if (!res.ok) throw new Error(`Twitch antwortet mit HTTP ${res.status}`);
+    if (!res.ok) throw new Error(tr`Twitch antwortet mit HTTP ${res.status}`);
     const json = (await res.json()) as any;
     if (Array.isArray(json?.errors) && json.errors.length) throw new Error(String(json.errors[0]?.message ?? 'GQL-Fehler'));
     const users: any[] = Array.isArray(json?.data?.users) ? json.data.users : [];
@@ -72,7 +73,7 @@ async function fetchViaPage(login: string): Promise<ChannelStatus> {
   const res = await net.fetch(`https://www.twitch.tv/${login}`, {
     headers: { 'Accept-Language': 'de-DE,de;q=0.9' },
   });
-  if (!res.ok) throw new Error(`Kanalseite antwortet mit HTTP ${res.status}`);
+  if (!res.ok) throw new Error(tr`Kanalseite antwortet mit HTTP ${res.status}`);
   const html = await res.text();
   const s = empty(login);
   s.exists = true;
@@ -125,7 +126,7 @@ export async function fetchModChannels(logins: string[], token: string): Promise
       headers: { 'Client-ID': WEB_CLIENT_ID, Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query }),
     });
-    if (!res.ok) throw new Error(`Twitch antwortet mit HTTP ${res.status}`);
+    if (!res.ok) throw new Error(tr`Twitch antwortet mit HTTP ${res.status}`);
     const json = (await res.json()) as any;
     if (Array.isArray(json?.errors) && json.errors.length) throw new Error(String(json.errors[0]?.message ?? 'GQL-Fehler'));
     for (const u of Array.isArray(json?.data?.users) ? json.data.users : []) {
@@ -161,12 +162,12 @@ export async function fetchFollows(token: string, max = 2000): Promise<FollowedC
       headers: { 'Client-ID': WEB_CLIENT_ID, Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, variables: { after: cursor } }),
     });
-    if (res.status === 401) throw new Error('Twitch-Login abgelaufen – bitte ab- und wieder anmelden.');
-    if (!res.ok) throw new Error(`Twitch antwortet mit HTTP ${res.status}`);
+    if (res.status === 401) throw new Error(tr('Twitch-Login abgelaufen – bitte ab- und wieder anmelden.'));
+    if (!res.ok) throw new Error(tr`Twitch antwortet mit HTTP ${res.status}`);
     const json = (await res.json()) as any;
     if (Array.isArray(json?.errors) && json.errors.length) throw new Error(String(json.errors[0]?.message ?? 'GQL-Fehler'));
     const conn = json?.data?.currentUser?.follows;
-    if (!conn) throw new Error('Twitch hat keine Follow-Liste geliefert.');
+    if (!conn) throw new Error(tr('Twitch hat keine Follow-Liste geliefert.'));
     const edges: any[] = Array.isArray(conn.edges) ? conn.edges : [];
     for (const e of edges) {
       const n = e?.node;

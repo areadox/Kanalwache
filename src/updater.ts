@@ -1,4 +1,5 @@
 import { app, net, shell } from 'electron';
+import { tr } from './i18n';
 
 /**
  * Update-Funktion.
@@ -96,7 +97,7 @@ export class Updater {
   /** Nach Updates suchen. manual = vom Knopf aus (dann auch „keine Updates“ melden). */
   async check(manual: boolean): Promise<void> {
     if (!this.supported) {
-      if (manual) this.set({ kind: 'error', message: 'Updates gibt es nur in der fertigen App (nicht beim Entwickeln).' });
+      if (manual) this.set({ kind: 'error', message: tr('Updates gibt es nur in der fertigen App (nicht beim Entwickeln).') });
       return;
     }
     if (this.state.kind === 'downloading' || this.state.kind === 'ready') return;
@@ -114,7 +115,7 @@ export class Updater {
       const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Kanalwache' },
       });
-      if (!res.ok) throw new Error(`GitHub antwortet mit HTTP ${res.status}`);
+      if (!res.ok) throw new Error(tr`GitHub antwortet mit HTTP ${res.status}`);
       const rel = (await res.json()) as { tag_name?: string; html_url?: string; assets?: { name: string; browser_download_url: string }[] };
       const version = (rel.tag_name ?? '').replace(/^v/, '');
       if (!version || !newerThan(version, this.version)) {
@@ -149,7 +150,7 @@ export class Updater {
 
 function friendly(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ERR_INTERNET_DISCONNECTED|net::/i.test(msg)) return 'Keine Verbindung zu GitHub.';
-  if (/404/.test(msg)) return 'Kein Release gefunden.';
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ERR_INTERNET_DISCONNECTED|net::/i.test(msg)) return tr('Keine Verbindung zu GitHub.');
+  if (/404/.test(msg)) return tr('Kein Release gefunden.');
   return msg.split('\n')[0].slice(0, 160);
 }

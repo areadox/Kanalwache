@@ -24,6 +24,7 @@ interface AppSettings {
   closeToTray: boolean;
   startInTray: boolean;
   autostart: boolean;
+  language: 'auto' | 'de' | 'en';
   muteAutoOpened: boolean;
   closeTabWhenOffline: boolean;
   giveawayHelper: boolean;
@@ -134,6 +135,8 @@ interface AppState {
   quickMessages: QuickMessage[];
   /** Dein eigener Kanal, wenn du mit diesem Account angemeldet bist */
   broadcaster: string | null;
+  /** Sprache, die „Automatisch“ ergibt */
+  systemLanguage: 'de' | 'en';
   update: { state: UpdateState; version: string; portable: boolean; supported: boolean };
   streaks: Record<string, number>;
   languages: Record<string, string>;
@@ -223,6 +226,8 @@ interface KanalwacheApi {
   onStopAllRecordings(cb: () => void): void;
   onShortcut(cb: (name: string) => void): void;
   setOpenChannels(list: string[]): Promise<void>;
+  /** Fenster in der eingestellten Sprache neu laden; false = geht gerade nicht (Aufnahme läuft) */
+  applyLanguage(): Promise<boolean>;
   updateCheck(): Promise<void>;
   updateDownload(): Promise<void>;
   updateInstall(): Promise<void>;

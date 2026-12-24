@@ -1,4 +1,5 @@
 import { net } from 'electron';
+import { tr } from './i18n';
 
 const GQL_URL = 'https://gql.twitch.tv/gql';
 const WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
@@ -30,7 +31,7 @@ async function post(token: string, body: unknown): Promise<any> {
     headers: { 'Client-ID': WEB_CLIENT_ID, Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Twitch antwortet mit HTTP ${res.status}`);
+  if (!res.ok) throw new Error(tr`Twitch antwortet mit HTTP ${res.status}`);
   return res.json();
 }
 

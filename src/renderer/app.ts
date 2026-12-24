@@ -1,3 +1,5 @@
+import { LANG, LOCALE, tr } from './i18n.js';
+
 const api = window.kanalwache;
 
 // ---------- kleine Helfer ----------
@@ -69,14 +71,14 @@ function iconButton(name: keyof typeof ICONS, title: string, onclick: (e: MouseE
 
 function fmtViewers(n: number | null): string {
   if (n == null) return '';
-  return n >= 1000 ? `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Tsd.` : n.toLocaleString('de-DE');
+  return n >= 1000 ? tr`${(n / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} Tsd.` : n.toLocaleString(LOCALE);
 }
 
 function fmtUptime(startedAt: string | null): string {
   if (!startedAt) return '';
   const mins = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 60000));
   const hrs = Math.floor(mins / 60);
-  return hrs ? `${hrs}:${String(mins % 60).padStart(2, '0')} Std.` : `${mins} Min.`;
+  return hrs ? tr`${hrs}:${String(mins % 60).padStart(2, '0')} Std.` : tr`${mins} Min.`;
 }
 
 function displayName(c: ChannelView): string {
@@ -224,7 +226,7 @@ function chatUrl(login: string): string {
 
 /** Ziehen am Trenner verstellt die Chat-Breite (für alle Tabs gleich). */
 function makeSplitter(): HTMLElement {
-  const handle = h('div', { class: 'splitter', title: 'Ziehen, um die Chat-Breite zu ändern · Doppelklick: Standardbreite' });
+  const handle = h('div', { class: 'splitter', title: tr('Ziehen, um die Chat-Breite zu ändern · Doppelklick: Standardbreite') });
   handle.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const views = document.getElementById('views')!;
@@ -264,7 +266,7 @@ function applySidebarLayout(): void {
   document.body.classList.toggle('sb-collapsed', sidebarCollapsed);
   const btn = document.getElementById('btn-sb-toggle');
   if (btn) {
-    btn.title = sidebarCollapsed ? 'Kanalliste ausklappen' : 'Kanalliste einklappen (nur Bilder)';
+    btn.title = sidebarCollapsed ? tr('Kanalliste ausklappen') : tr('Kanalliste einklappen (nur Bilder)');
     btn.replaceChildren(icon(sidebarCollapsed ? 'right' : 'left'));
   }
 }
@@ -276,7 +278,7 @@ function setSidebarCollapsed(v: boolean): void {
 }
 
 function setupSidebarResizer(): void {
-  const handle = h('div', { class: 'sb-resizer', title: 'Ziehen, um die Kanalliste breiter oder schmaler zu machen · Doppelklick: Standardbreite' });
+  const handle = h('div', { class: 'sb-resizer', title: tr('Ziehen, um die Kanalliste breiter oder schmaler zu machen · Doppelklick: Standardbreite') });
   document.getElementById('sidebar')!.append(handle);
   handle.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -328,7 +330,7 @@ function buildTabContent(t: Tab): void {
     attachChatHistory(t, t.chat);
     t.view.className = 'view stream compact' + (t.id === activeId ? ' active' : '');
     t.view.replaceChildren(
-      h('div', { class: 'player-pane' }, h('div', { class: 'player-stage' }, t.wv), (t.cbar = h('div', { class: 'claimbar', role: 'toolbar', 'aria-label': 'Giveaways und Abholen' })), (t.qbar = buildQuickbar(t))),
+      h('div', { class: 'player-pane' }, h('div', { class: 'player-stage' }, t.wv), (t.cbar = h('div', { class: 'claimbar', role: 'toolbar', 'aria-label': tr('Giveaways und Abholen') })), (t.qbar = buildQuickbar(t))),
       makeSplitter(),
       h('div', { class: 'chat-pane' }, t.chat),
     );
@@ -364,12 +366,12 @@ function urlFor(login: string, mode: ViewMode): string {
   return `https://www.twitch.tv/${login}`;
 }
 
-const MODE_LABEL: Record<ViewMode, string> = { viewer: 'Zuschauer', mod: 'Mod-Ansicht', manager: 'Stream-Manager' };
+const MODE_LABEL: Record<ViewMode, string> = { viewer: tr('Zuschauer'), mod: tr('Mod-Ansicht'), manager: tr('Stream-Manager') };
 
 function setMode(t: Tab, mode: ViewMode): void {
   if (t.kind !== 'stream' || !t.login || t.mode === mode) return;
   if (t.rec) {
-    if (!confirm('Beim Umschalten endet die laufende Aufnahme (sie wird gespeichert). Trotzdem umschalten?')) return;
+    if (!confirm(tr('Beim Umschalten endet die laufende Aufnahme (sie wird gespeichert). Trotzdem umschalten?'))) return;
     void stopRecording(t).then(() => setMode(t, mode));
     return;
   }
@@ -404,7 +406,7 @@ function openStream(login: string, opts: { auto: boolean; muted: boolean; focus:
     // Automatisch geöffnet: Stumm-Einstellung für automatisch geöffnete Streams beachten
     if (singleAudio()) setAudioTab(id, opts.muted || mutedChannels.has(login));
   } else renderTabBar();
-  if (opts.auto) toast(`${channelByLogin(login) ? displayName(channelByLogin(login)!) : login} ist live – du schaust jetzt zu.`);
+  if (opts.auto) toast(tr`${channelByLogin(login) ? displayName(channelByLogin(login)!) : login} ist live – du schaust jetzt zu.`);
 }
 
 function openLogin(): void {
@@ -426,7 +428,7 @@ function closeTab(id: string, batch = false, recStopped = false): void {
   const t = tabs.get(id);
   if (!t) return;
   if ((t.rec || t.recStarting) && !recStopped) {
-    if (!batch && !confirm(`Bei ${tabLabel(t)} läuft eine Aufnahme. Aufnahme beenden (wird gespeichert) und Tab schließen?`)) return;
+    if (!batch && !confirm(tr`Bei ${tabLabel(t)} läuft eine Aufnahme. Aufnahme beenden (wird gespeichert) und Tab schließen?`)) return;
     void stopRecording(t).then(() => {
       closeTab(id, false, true);
     });
@@ -475,7 +477,7 @@ function tabSequence(): string[] {
 
 function tabLabel(t: Tab): string {
   const ch = t.login ? channelByLogin(t.login) : undefined;
-  return t.kind === 'login' ? 'Twitch-Anmeldung' : ch ? displayName(ch) : t.login!;
+  return t.kind === 'login' ? tr('Twitch-Anmeldung') : ch ? displayName(ch) : t.login!;
 }
 
 let tabScroll = 0;
@@ -495,38 +497,38 @@ function tabButton(t: Tab): HTMLElement {
     class: `tab${t.id === activeId ? ' active' : ''}${t.mode !== 'viewer' ? ` mode-${t.mode}` : ''}${showMuted ? ' is-muted' : ''}${single && audible ? ' has-audio' : ''}`,
     role: 'tab', title, draggable: 'true', 'data-tab': t.id, 'aria-selected': String(t.id === activeId),
   },
-    t.mode === 'mod' ? h('span', { class: 'tab-mode', title: 'Mod-Ansicht' }, icon('shield'))
-      : t.mode === 'manager' ? h('span', { class: 'tab-mode', title: 'Stream-Manager' }, icon('dashboard'))
+    t.mode === 'mod' ? h('span', { class: 'tab-mode', title: tr('Mod-Ansicht') }, icon('shield'))
+      : t.mode === 'manager' ? h('span', { class: 'tab-mode', title: tr('Stream-Manager') }, icon('dashboard'))
         : ch ? avatar(ch, 'xs') : null,
     h('span', { class: 'tab-label', text: label }),
     live && t.playing === false
       ? h('span', {
           class: 'paused-flag',
-          title: 'Player pausiert – solange zählst du nicht als Zuschauer und bekommst keine Kanalpunkte. Klick zum Fortsetzen.',
+          title: tr('Player pausiert – solange zählst du nicht als Zuschauer und bekommst keine Kanalpunkte. Klick zum Fortsetzen.'),
           onclick: (e: MouseEvent) => {
             e.stopPropagation();
             void t.wv.executeJavaScript(`(() => { const v = document.querySelector('video'); if (v) v.play(); })()`).catch(() => {});
             setTimeout(() => void claimPoints(), 1500);
           },
         }, icon('pause'))
-      : live ? h('span', { class: 'live-dot', title: t.playing ? 'Live – Player läuft, du wirst als Zuschauer gezählt' : 'Live' }) : null,
-    t.rec ? h('span', { class: 'rec-badge', title: 'Aufnahme läuft' }, 'REC') : null,
-    t.auto ? h('span', { class: 'tag', text: 'auto', title: 'Automatisch geöffnet' }) : null,
+      : live ? h('span', { class: 'live-dot', title: t.playing ? tr('Live – Player läuft, du wirst als Zuschauer gezählt') : 'Live' }) : null,
+    t.rec ? h('span', { class: 'rec-badge', title: tr('Aufnahme läuft') }, 'REC') : null,
+    t.auto ? h('span', { class: 'tag', text: 'auto', title: tr('Automatisch geöffnet') }) : null,
     t.balance
       ? h('span', {
           class: `pts${t.claims ? ' has-claims' : ''}`,
-          title: `Kanalpunkte: ${t.balance}${t.claims ? ` · ${t.claims}× Bonus abgeholt in dieser Sitzung` : ''}`,
+          title: tr`Kanalpunkte: ${t.balance}${t.claims ? tr` · ${t.claims}× Bonus abgeholt in dieser Sitzung` : ''}`,
         }, icon('coin'), h('span', { text: t.balance }))
       : null,
     t.kind === 'stream'
       ? iconButton(muted ? 'mute' : 'volume',
-          single && t.id !== audioTabId ? 'Ton hierher holen (die anderen Tabs werden stumm)'
-            : muted ? 'Ton einschalten (Strg+M)' : 'Stumm schalten (Strg+M)', (e) => {
+          single && t.id !== audioTabId ? tr('Ton hierher holen (die anderen Tabs werden stumm)')
+            : muted ? tr('Ton einschalten (Strg+M)') : tr('Stumm schalten (Strg+M)'), (e) => {
           e.stopPropagation();
           toggleMute(t);
         }, 'tab-btn tab-mute')
       : null,
-    iconButton('close', 'Tab schließen (Strg+W)', (e) => {
+    iconButton('close', tr('Tab schließen (Strg+W)'), (e) => {
       e.stopPropagation();
       closeTab(t.id);
     }, 'tab-btn'),
@@ -605,17 +607,17 @@ function renderTabBar(): void {
   if (oldScroll) tabScroll = oldScroll.scrollLeft;
 
   const fixed = h('div', { class: 'tabs-fixed' },
-    h('button', { class: `tab home-tab${activeId === 'home' ? ' active' : ''}`, type: 'button', title: 'Übersicht (Strg+1)', onclick: () => activate('home') },
-      icon('home'), h('span', { text: 'Übersicht' })),
-    h('button', { class: `tab home-tab${activeId === 'giveaways' ? ' active' : ''}`, type: 'button', title: 'Giveaways (Strg+2)', onclick: () => activate('giveaways') },
+    h('button', { class: `tab home-tab${activeId === 'home' ? ' active' : ''}`, type: 'button', title: tr('Übersicht (Strg+1)'), onclick: () => activate('home') },
+      icon('home'), h('span', { text: tr('Übersicht') })),
+    h('button', { class: `tab home-tab${activeId === 'giveaways' ? ' active' : ''}`, type: 'button', title: tr('Giveaways (Strg+2)'), onclick: () => activate('giveaways') },
       icon('gift'), h('span', { text: 'Giveaways' }),
       openGiveaways().length ? h('span', { class: 'pill', text: String(openGiveaways().length) }) : null),
     state?.auth.loggedIn && state.settings.dropsCheck
-      ? h('button', { class: `tab home-tab${activeId === 'drops' ? ' active' : ''}`, type: 'button', title: 'Drops – Fortschritt und abholen', onclick: () => activate('drops') },
+      ? h('button', { class: `tab home-tab${activeId === 'drops' ? ' active' : ''}`, type: 'button', title: tr('Drops – Fortschritt und abholen'), onclick: () => activate('drops') },
           icon('trophy'), h('span', { text: 'Drops' }),
           drops.ready ? h('span', { class: 'pill', text: String(drops.ready) }) : null)
       : null,
-    h('button', { class: `tab home-tab${activeId === 'twitch' ? ' active' : ''}`, type: 'button', title: 'Startseite von Twitch – Kanäle öffnen sich hier als Tab', onclick: () => activate('twitch') },
+    h('button', { class: `tab home-tab${activeId === 'twitch' ? ' active' : ''}`, type: 'button', title: tr('Startseite von Twitch – Kanäle öffnen sich hier als Tab'), onclick: () => activate('twitch') },
       icon('compass'), h('span', { text: 'Twitch' })),
   );
 
@@ -640,12 +642,12 @@ function renderTabBar(): void {
   });
 
   const step = () => Math.max(160, scroller.clientWidth * 0.7);
-  const leftBtn = h('button', { id: 'tabs-left', class: 'icon-btn scroll-btn', type: 'button', title: 'Nach links', hidden: true,
+  const leftBtn = h('button', { id: 'tabs-left', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach links'), hidden: true,
     onclick: () => scroller.scrollBy({ left: -step(), behavior: 'smooth' }) }, icon('left'));
-  const rightBtn = h('button', { id: 'tabs-right', class: 'icon-btn scroll-btn', type: 'button', title: 'Nach rechts', hidden: true,
+  const rightBtn = h('button', { id: 'tabs-right', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach rechts'), hidden: true,
     onclick: () => scroller.scrollBy({ left: step(), behavior: 'smooth' }) }, icon('right'));
   const listBtn = h('button', {
-    id: 'tabs-list-btn', class: `icon-btn list-btn${tabListOpen ? ' on-accent' : ''}`, type: 'button', title: 'Alle Tabs anzeigen (Strg+K)',
+    id: 'tabs-list-btn', class: `icon-btn list-btn${tabListOpen ? ' on-accent' : ''}`, type: 'button', title: tr('Alle Tabs anzeigen (Strg+K)'),
     onclick: (e: MouseEvent) => { e.stopPropagation(); toggleTabList(); },
   }, icon('list'), tabs.size ? h('span', { class: 'list-count', text: String(tabs.size) }) : null);
 
@@ -653,7 +655,7 @@ function renderTabBar(): void {
   const notifBtn = state?.auth.loggedIn && state.settings.twitchNotifs
     ? h('button', {
         id: 'notif-btn', class: `icon-btn list-btn${notifOpen ? ' on-accent' : ''}`, type: 'button',
-        title: unread ? `${unread} neue Twitch-Benachrichtigung${unread === 1 ? '' : 'en'} (Strg+B)` : 'Twitch-Benachrichtigungen (Strg+B)',
+        title: unread ? (unread === 1 ? tr`${unread} neue Twitch-Benachrichtigung (Strg+B)` : tr`${unread} neue Twitch-Benachrichtigungen (Strg+B)`) : tr('Twitch-Benachrichtigungen (Strg+B)'),
         onclick: (e: MouseEvent) => { e.stopPropagation(); toggleNotifs(); },
       }, icon('bell'), unread ? h('span', { class: 'list-count notif-count', text: unread > 99 ? '99+' : String(unread) }) : null)
     : null;
@@ -672,13 +674,13 @@ function renderTabBar(): void {
     toolsZone.append(
       h('div', { class: 'tab-tools' },
         second
-          ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Ansicht' },
+          ? h('div', { class: 'seg', role: 'group', 'aria-label': tr('Ansicht') },
               ...(['viewer', second] as ViewMode[]).map((m) =>
                 h('button', {
                   type: 'button',
                   class: `seg-btn${active.mode === m ? ' on' : ''}`,
                   'aria-pressed': String(active.mode === m),
-                  title: m === 'viewer' ? 'Nur Stream und Chat' : m === 'mod' ? 'Twitchs Mod-Ansicht mit allen Moderations-Werkzeugen' : 'Dein Stream-Manager',
+                  title: m === 'viewer' ? tr('Nur Stream und Chat') : m === 'mod' ? tr('Twitchs Mod-Ansicht mit allen Moderations-Werkzeugen') : tr('Dein Stream-Manager'),
                   onclick: () => setMode(active, m),
                 }, icon(m === 'viewer' ? 'user' : m === 'mod' ? 'shield' : 'dashboard'), h('span', { text: MODE_LABEL[m] }))))
           : null,
@@ -686,12 +688,12 @@ function renderTabBar(): void {
           ? h('span', {
               class: `pts-display${active.balance ? '' : ' empty'}`,
               title: active.balance
-                ? `Kanalpunkte in diesem Kanal: ${active.balance}${active.claims ? ` · ${active.claims}× Bonus abgeholt in dieser Sitzung` : ''}`
-                : 'Kanalpunkte – erscheinen, sobald der Chat geladen ist (nur wenn der Kanal Kanalpunkte nutzt und du angemeldet bist)',
+                ? tr`Kanalpunkte in diesem Kanal: ${active.balance}${active.claims ? tr` · ${active.claims}× Bonus abgeholt in dieser Sitzung` : ''}`
+                : tr('Kanalpunkte – erscheinen, sobald der Chat geladen ist (nur wenn der Kanal Kanalpunkte nutzt und du angemeldet bist)'),
             }, icon('coin'), h('span', { text: active.balance ?? '–' }))
           : null,
         isCompact(active)
-          ? iconButton('chat', chatHidden ? 'Chat einblenden' : 'Chat ausblenden', () => {
+          ? iconButton('chat', chatHidden ? tr('Chat einblenden') : tr('Chat ausblenden'), () => {
               chatHidden = !chatHidden;
               try { localStorage.setItem('kw.chatHidden', chatHidden ? '1' : '0'); } catch { /* egal */ }
               applyChatLayout();
@@ -703,22 +705,22 @@ function renderTabBar(): void {
               type: 'button',
               class: `rec-btn${active.rec ? ' on' : ''}`,
               disabled: active.recStarting || !!active.rec?.stopping,
-              title: active.rec ? 'Aufnahme beenden und speichern (Strg+Umschalt+R)' : 'Aufnahme starten (Strg+Umschalt+R) – nur in Kanälen, in denen du Mod bist',
+              title: active.rec ? tr('Aufnahme beenden und speichern (Strg+Umschalt+R)') : tr('Aufnahme starten (Strg+Umschalt+R) – nur in Kanälen, in denen du Mod bist'),
               onclick: () => void toggleRecording(active),
             },
             h('span', { class: active.rec ? 'rec-square' : 'rec-dot' }),
-            h('span', { 'data-rec-tick': active.id, text: active.rec ? recLabel(active.rec) : active.recStarting ? 'Startet …' : 'Aufnehmen' }))
+            h('span', { 'data-rec-tick': active.id, text: active.rec ? recLabel(active.rec) : active.recStarting ? tr('Startet …') : tr('Aufnehmen') }))
           : null,
         canClip(active)
           ? h('button', {
               type: 'button',
               class: 'clip-btn',
-              title: 'Clip erstellen (Alt+X) – öffnet Twitchs Clip-Editor',
+              title: tr('Clip erstellen (Alt+X) – öffnet Twitchs Clip-Editor'),
               onclick: () => void createClip(active),
             }, icon('clip'), h('span', { text: 'Clip' }))
           : null,
-        iconButton('refresh', 'Neu laden (Strg+R)', () => reloadTab(active)),
-        iconButton('external', 'Im Browser öffnen', () => openTabExternal(active)),
+        iconButton('refresh', tr('Neu laden (Strg+R)'), () => reloadTab(active)),
+        iconButton('external', tr('Im Browser öffnen'), () => openTabExternal(active)),
       ),
     );
   }
@@ -754,8 +756,8 @@ function syncOpenChannels(): void {
 function expandMessage(text: string, t: Tab): string {
   const ch = t.login ? channelByLogin(t.login) : undefined;
   return text
-    .replace(/\{kanal\}/gi, ch ? displayName(ch) : t.login ?? '')
-    .replace(/\{ich\}/gi, state?.auth.user ?? '');
+    .replace(/\{(kanal|channel)\}/gi, ch ? displayName(ch) : t.login ?? '')
+    .replace(/\{(ich|me)\}/gi, state?.auth.user ?? '');
 }
 
 // ---------- Gemeinsame Lautstärke für alle Streams ----------
@@ -844,7 +846,7 @@ async function syncVolumes(): Promise<void> {
  * chatHistoryUi wird per toString() in den Popout-Chat geschickt und darf nichts von außen benutzen.
  * Rückmeldungen an Kanalwache laufen über console.log mit dem Präfix „__kw:“.
  */
-function chatHistoryUi(initial: string[]): void {
+function chatHistoryUi(initial: string[], txt: { button: string; head: string; clear: string; resend: string; edit: string }): void {
   const w = window as any;
   if (w.__kwHistSet) { w.__kwHistSet(initial); return; }
   let hist: string[] = initial;
@@ -856,7 +858,7 @@ function chatHistoryUi(initial: string[]): void {
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.title = 'Meine bisherigen Nachrichten (↑ im leeren Eingabefeld)';
+  btn.title = txt.button;
   btn.textContent = '↺';
   Object.assign(btn.style, {
     position: 'fixed', zIndex: '9999', width: '24px', height: '22px', padding: '0', border: '0', borderRadius: '6px 6px 0 0',
@@ -897,11 +899,11 @@ function chatHistoryUi(initial: string[]): void {
     const head = document.createElement('div');
     Object.assign(head.style, { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderBottom: '1px solid #3a3a3d', color: '#adadb8', fontSize: '12px' });
     const title = document.createElement('span');
-    title.textContent = 'Schon geschrieben – Klick sendet nochmal';
+    title.textContent = txt.head;
     title.style.flex = '1';
     const clear = document.createElement('button');
     clear.type = 'button';
-    clear.textContent = 'Leeren';
+    clear.textContent = txt.clear;
     Object.assign(clear.style, { background: 'none', border: '0', color: '#bf94ff', cursor: 'pointer', font: 'inherit' });
     clear.onclick = () => { send('clear'); close(); };
     head.append(title, clear);
@@ -913,13 +915,13 @@ function chatHistoryUi(initial: string[]): void {
       const msg = document.createElement('button');
       msg.type = 'button';
       msg.textContent = text;
-      msg.title = 'Nochmal senden';
+      msg.title = txt.resend;
       Object.assign(msg.style, { flex: '1', minWidth: '0', textAlign: 'left', background: 'none', border: '0', color: 'inherit', font: 'inherit', padding: '6px 8px', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
       msg.onclick = () => { send('resend', text); close(); };
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.textContent = '✎';
-      edit.title = 'In die Eingabe übernehmen und ändern';
+      edit.title = txt.edit;
       Object.assign(edit.style, { flex: 'none', background: 'none', border: '0', color: '#adadb8', cursor: 'pointer', font: '14px sans-serif', padding: '4px 8px' });
       edit.onclick = () => { close(); insert(text); };
       row.onmouseenter = () => { sel = i; for (const [j, c] of Array.from(list.children).entries()) (c as HTMLElement).style.background = j === sel ? '#3a3a3d' : 'transparent'; };
@@ -1016,7 +1018,14 @@ function saveChatHistory(): void {
 function attachChatHistory(t: Tab, wv: WebviewEl): void {
   wv.addEventListener('dom-ready', () => {
     if (!/\/popout\/[^/]+\/chat/.test(wv.getURL())) return;
-    void wv.executeJavaScript(`(${chatHistoryUi.toString()})(${JSON.stringify(chatHistory)})`).catch(() => {});
+    const txt = {
+      button: tr('Meine bisherigen Nachrichten (↑ im leeren Eingabefeld)'),
+      head: tr('Schon geschrieben – Klick sendet nochmal'),
+      clear: tr('Leeren'),
+      resend: tr('Nochmal senden'),
+      edit: tr('In die Eingabe übernehmen und ändern'),
+    };
+    void wv.executeJavaScript(`(${chatHistoryUi.toString()})(${JSON.stringify(chatHistory)}, ${JSON.stringify(txt)})`).catch(() => {});
   });
   wv.addEventListener('console-message', (e: Event) => {
     const msg = String((e as unknown as { message?: string }).message ?? '');
@@ -1028,7 +1037,7 @@ function attachChatHistory(t: Tab, wv: WebviewEl): void {
       return;
     }
     try { text = JSON.parse(m[2]); } catch { return; }
-    if (m[1] === 'clear') { chatHistory = []; saveChatHistory(); toast('Chat-Verlauf geleert.'); return; }
+    if (m[1] === 'clear') { chatHistory = []; saveChatHistory(); toast(tr('Chat-Verlauf geleert.')); return; }
     if (m[1] === 'sent') { rememberChat(text); return; }
     if (m[1] === 'translate') { void (async () => { await clearChatInput(wv); await translateAndSend(t, text, true); })(); return; }
     if (m[1] === 'insert') { void typeIntoChat(wv, text); return; }
@@ -1093,7 +1102,7 @@ function chatIncomingUi(own: string): void {
     const box = document.createElement('div');
     box.className = 'kw-intr';
     box.textContent = '🌐 ' + text;
-    box.title = 'Übersetzt mit ' + service;
+    box.title = service;
     Object.assign(box.style, { fontSize: '12px', lineHeight: '1.35', color: '#a7a7b8', fontStyle: 'italic', padding: '1px 0 3px 0', overflowWrap: 'anywhere' });
     // Der Chat scrollt nur, wenn neue Zeilen kommen – durch die nachträglich eingefügte Übersetzung wird
     // die Zeile höher und rutscht unten aus dem Bild. War der Chat ganz unten, danach wieder nach unten scrollen.
@@ -1162,7 +1171,7 @@ async function pumpIncoming(): Promise<void> {
       inStamps.push(now);
       const r = await api.translate(item.text, lang, 'de', true, 'in');
       if (r.ok && r.text && r.text.trim().toLowerCase() !== item.text.trim().toLowerCase()) {
-        void t.chat?.executeJavaScript(`window.__kwTrShow && window.__kwTrShow(${JSON.stringify(item.id)}, ${JSON.stringify(r.text)}, ${JSON.stringify(r.service ?? '')})`).catch(() => {});
+        void t.chat?.executeJavaScript(`window.__kwTrShow && window.__kwTrShow(${JSON.stringify(item.id)}, ${JSON.stringify(r.text)}, ${JSON.stringify(tr('Übersetzt mit ') + (r.service ?? ''))})`).catch(() => {});
       }
     }
   } finally {
@@ -1204,18 +1213,18 @@ function syncTranslator(t: Tab, force = false): void {
 async function translateAndSend(t: Tab, text: string, fromInput: boolean): Promise<boolean> {
   const lang = trTarget(t);
   if (!t.login || !lang) { const r = await api.chatSend(t.login!, text); if (r.ok) rememberChat(text); return r.ok; }
-  const tr = await api.translate(text, 'de', lang, false, 'out');
-  if (!tr.ok || !tr.text) {
-    toast(`${tr.error ?? 'Übersetzung ging nicht.'} Die Nachricht steht wieder im Eingabefeld.`);
+  const res = await api.translate(text, 'de', lang, false, 'out');
+  if (!res.ok || !res.text) {
+    toast(tr`${res.error ?? tr('Übersetzung ging nicht.')} Die Nachricht steht wieder im Eingabefeld.`);
     if (fromInput && t.chat) void typeIntoChat(t.chat, text);
     return false;
   }
-  const r = await api.chatSend(t.login, tr.text);
+  const r = await api.chatSend(t.login, res.text);
   if (r.ok) {
     rememberChat(text);
-    toast(`Übersetzt (${lang.toUpperCase()}): ${tr.text}`);
+    toast(tr`Übersetzt (${lang.toUpperCase()}): ${res.text}`);
   } else {
-    toast(r.error ?? 'Senden ging nicht.');
+    toast(r.error ?? tr('Senden ging nicht.'));
     if (fromInput && t.chat) void typeIntoChat(t.chat, text);
   }
   return r.ok;
@@ -1230,7 +1239,7 @@ function trButton(t: Tab): HTMLElement | null {
     try { localStorage.setItem('kw.translateInOff', JSON.stringify([...inOff])); } catch { /* egal */ }
     updateTrButton(t);
     syncIncoming(t);
-    toast(inOff.has(t.login) ? 'Chat-Übersetzung für diesen Kanal aus.' : 'Chat wird übersetzt – die Übersetzung steht klein unter den Nachrichten.');
+    toast(inOff.has(t.login) ? tr('Chat-Übersetzung für diesen Kanal aus.') : tr('Chat wird übersetzt – die Übersetzung steht klein unter den Nachrichten.'));
   } });
   t.trInBtn = inBtn;
   const outBtn = trOutButton(t);
@@ -1246,7 +1255,7 @@ function trOutButton(t: Tab): HTMLElement {
     try { localStorage.setItem('kw.translateOff', JSON.stringify([...trOff])); } catch { /* egal */ }
     updateTrButton(t);
     syncTranslator(t);
-    toast(trOff.has(t.login) ? 'Übersetzer für diesen Kanal aus.' : 'Übersetzer für diesen Kanal an.');
+    toast(trOff.has(t.login) ? tr('Übersetzer für diesen Kanal aus.') : tr('Übersetzer für diesen Kanal an.'));
   } });
   t.trBtn = btn;
   return btn;
@@ -1262,7 +1271,7 @@ function updateTrButton(t: Tab): void {
     const offIn = inOff.has(t.login);
     inBtn.hidden = !usefulIn;
     inBtn.classList.toggle('is-on', usefulIn && !offIn);
-    inBtn.title = usefulIn ? (offIn ? `Chat-Übersetzung aus – klicken, um Nachrichten aus dem ${lang!.toUpperCase()} ins Deutsche zu übersetzen` : 'Chat wird ins Deutsche übersetzt – klicken zum Ausschalten') : '';
+    inBtn.title = usefulIn ? (offIn ? tr`Chat-Übersetzung aus – klicken, um Nachrichten aus dem ${lang!.toUpperCase()} ins Deutsche zu übersetzen` : tr('Chat wird ins Deutsche übersetzt – klicken zum Ausschalten')) : '';
     inBtn.replaceChildren(icon('chat'), h('span', { text: usefulIn ? `${lang!.toUpperCase()}→DE` : '' }));
   }
   if (!state?.settings.translateChat) { btn.hidden = true; return; }
@@ -1271,7 +1280,7 @@ function updateTrButton(t: Tab): void {
   btn.hidden = !useful;
   btn.classList.toggle('is-on', useful && !off);
   btn.title = useful
-    ? off ? `Übersetzer aus – klicken, um deine Nachrichten ins ${lang!.toUpperCase()} zu übersetzen` : `Deine Nachrichten werden ins ${lang!.toUpperCase()} übersetzt – klicken zum Ausschalten`
+    ? off ? tr`Übersetzer aus – klicken, um deine Nachrichten ins ${lang!.toUpperCase()} zu übersetzen` : tr`Deine Nachrichten werden ins ${lang!.toUpperCase()} übersetzt – klicken zum Ausschalten`
     : '';
   btn.replaceChildren(icon('globe'), h('span', { text: useful ? `DE→${lang!.toUpperCase()}` : '' }));
 }
@@ -1298,17 +1307,17 @@ async function typeIntoChat(wv: WebviewEl, text: string): Promise<void> {
 
 async function resendChat(t: Tab, text: string): Promise<void> {
   if (!t.login) return;
-  if (!state?.auth.loggedIn) { toast('Zum Schreiben im Chat musst du bei Twitch angemeldet sein.'); return; }
+  if (!state?.auth.loggedIn) { toast(tr('Zum Schreiben im Chat musst du bei Twitch angemeldet sein.')); return; }
   if (trTarget(t) && !/^[!/]/.test(text)) { await translateAndSend(t, text, false); return; }
   const r = await api.chatSend(t.login, text);
   if (r.ok) rememberChat(text);
-  else toast(r.error ?? 'Senden ging nicht.');
+  else toast(r.error ?? tr('Senden ging nicht.'));
 }
 
 async function sendQuick(t: Tab, m: QuickMessage, btn: HTMLButtonElement): Promise<void> {
   if (!t.login || btn.classList.contains('sending')) return;
   if (!state?.auth.loggedIn) {
-    toast('Zum Schreiben im Chat musst du bei Twitch angemeldet sein.');
+    toast(tr('Zum Schreiben im Chat musst du bei Twitch angemeldet sein.'));
     return;
   }
   btn.classList.add('sending');
@@ -1322,7 +1331,7 @@ async function sendQuick(t: Tab, m: QuickMessage, btn: HTMLButtonElement): Promi
   } else {
     btn.classList.add('failed');
     setTimeout(() => btn.classList.remove('failed'), 1600);
-    toast(r.error ?? 'Senden ging nicht.');
+    toast(r.error ?? tr('Senden ging nicht.'));
   }
 }
 
@@ -1333,7 +1342,7 @@ function streakBadge(login: string): HTMLElement | null {
   if (!n) return null;
   return h('span', {
     class: `cn-streak${n >= 5 ? ' hot' : ''}`,
-    title: `Zuschauerserie: ${n} Stream${n === 1 ? '' : 's'} in Folge geschaut`,
+    title: tr`Zuschauerserie: ${n} Stream${n === 1 ? '' : 's'} in Folge geschaut`,
   }, icon('flame'), h('span', { text: String(n) }));
 }
 
@@ -1357,17 +1366,17 @@ function fillRel(box: HTMLElement, login: string): void {
   const following = rel?.following === true;
   const follow = h('button', {
     type: 'button', class: `qb-follow${following ? ' is-on' : ''}`, disabled: !!r?.busy,
-    title: following ? `Du folgst ${name} – klicken zum Entfolgen` : `${name} folgen`,
+    title: following ? tr`Du folgst ${name} – klicken zum Entfolgen` : tr`${name} folgen`,
     onclick: () => void toggleFollow(login),
-    'aria-label': following ? `${name} gefolgt` : `${name} folgen`,
+    'aria-label': following ? tr`${name} gefolgt` : tr`${name} folgen`,
     // Schon gefolgt: nur noch ein kleines Herz
-  }, icon('heart'), following && !r?.busy ? null : h('span', { text: r?.busy ? '…' : 'Folgen' }));
-  const tier = rel?.subTier ? ` (Stufe ${String(rel.subTier).replace(/000$/, '')})` : '';
+  }, icon('heart'), following && !r?.busy ? null : h('span', { text: r?.busy ? '…' : tr('Folgen') }));
+  const tier = rel?.subTier ? tr` (Stufe ${String(rel.subTier).replace(/000$/, '')})` : '';
   const sub = h('button', {
     type: 'button', class: `qb-sub${rel?.subTier ? ' is-on' : ''}`,
-    title: rel?.subTier ? `Du hast ${name} abonniert${tier} – Abo verwalten oder verschenken` : `${name} abonnieren oder ein Abo verschenken`,
+    title: rel?.subTier ? tr`Du hast ${name} abonniert${tier} – Abo verwalten oder verschenken` : tr`${name} abonnieren oder ein Abo verschenken`,
     onclick: () => openSubDialog(login),
-  }, icon('star'), h('span', { text: rel?.subTier ? `Abonniert${tier}` : 'Abonnieren' }));
+  }, icon('star'), h('span', { text: rel?.subTier ? tr`Abonniert${tier}` : tr('Abonnieren') }));
   box.replaceChildren(follow, sub);
 }
 
@@ -1389,7 +1398,7 @@ async function toggleFollow(login: string): Promise<void> {
   if (r?.busy) return;
   const rel = r?.rel ?? (await api.relation(login));
   const want = !(rel?.following === true);
-  if (!want && !confirm(`${nameOf(login)} wirklich entfolgen?`)) return;
+  if (!want && !confirm(tr`${nameOf(login)} wirklich entfolgen?`)) return;
   relations.set(login, { rel, at: Date.now(), busy: true });
   renderRel(login);
   let ok = false;
@@ -1401,7 +1410,7 @@ async function toggleFollow(login: string): Promise<void> {
   if (!ok) ok = await followViaPage(login, want);
   relations.set(login, { rel: rel ? { ...rel, following: ok ? want : rel.following } : null, at: 0, busy: false });
   renderRel(login);
-  toast(ok ? (want ? `Du folgst jetzt ${nameOf(login)}.` : `Du folgst ${nameOf(login)} nicht mehr.`) : 'Folgen hat nicht geklappt – versuch es auf der Kanalseite.');
+  toast(ok ? (want ? tr`Du folgst jetzt ${nameOf(login)}.` : tr`Du folgst ${nameOf(login)} nicht mehr.`) : tr('Folgen hat nicht geklappt – versuch es auf der Kanalseite.'));
   // Kurz danach den echten Stand holen
   setTimeout(() => void loadRelation(login), 3000);
 }
@@ -1461,9 +1470,9 @@ function openSubDialog(login: string): void {
       h('div', { class: 'sub-head' },
         icon('star'),
         h('strong', { text: `${nameOf(login)} abonnieren` }),
-        h('span', { class: 'muted', text: 'Abo abschließen, verlängern oder verschenken – direkt bei Twitch' }),
-        iconButton('external', 'Im Browser öffnen', () => void api.openExternal(`https://www.twitch.tv/subs/${login}`)),
-        iconButton('close', 'Schließen (Esc)', close)),
+        h('span', { class: 'muted', text: tr('Abo abschließen, verlängern oder verschenken – direkt bei Twitch') }),
+        iconButton('external', tr('Im Browser öffnen'), () => void api.openExternal(`https://www.twitch.tv/subs/${login}`)),
+        iconButton('close', tr('Schließen (Esc)'), close)),
       h('div', { class: 'sub-stage' }, wv)));
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); close(); } };
   document.addEventListener('keydown', onKey);
@@ -1471,7 +1480,7 @@ function openSubDialog(login: string): void {
 }
 
 function buildQuickbar(t: Tab): HTMLElement {
-  const bar = h('div', { class: 'quickbar', role: 'toolbar', 'aria-label': 'Schnellleiste' });
+  const bar = h('div', { class: 'quickbar', role: 'toolbar', 'aria-label': tr('Schnellleiste') });
   fillQuickbar(t, bar);
   return bar;
 }
@@ -1479,16 +1488,16 @@ function buildQuickbar(t: Tab): HTMLElement {
 function fillQuickbar(t: Tab, bar: HTMLElement): void {
   const muted = t.ready && t.wv.isAudioMuted();
   const single = singleAudio();
-  const vol = h('input', { type: 'range', min: '0', max: '100', step: '1', value: String(quickVolume), class: 'qb-vol', title: 'Lautstärke', 'aria-label': 'Lautstärke' }) as HTMLInputElement;
+  const vol = h('input', { type: 'range', min: '0', max: '100', step: '1', value: String(quickVolume), class: 'qb-vol', title: tr('Lautstärke'), 'aria-label': tr('Lautstärke') }) as HTMLInputElement;
   vol.addEventListener('input', () => setVolume(t, Number(vol.value)));
   const messages = state?.quickMessages ?? [];
   bar.dataset.key = JSON.stringify([messages, !!state?.auth.loggedIn]);
   bar.replaceChildren(
     h('button', {
       type: 'button', class: `qb-mute${muted ? ' is-muted' : ''}`, 'data-muted': String(muted),
-      title: single && t.id !== audioTabId ? 'Ton hierher holen (Strg+M)' : muted ? 'Ton einschalten (Strg+M)' : 'Stumm schalten (Strg+M)',
+      title: single && t.id !== audioTabId ? tr('Ton hierher holen (Strg+M)') : muted ? tr('Ton einschalten (Strg+M)') : tr('Stumm schalten (Strg+M)'),
       onclick: () => toggleMute(t),
-    }, icon(muted ? 'mute' : 'volume'), h('span', { text: muted ? 'Stumm' : 'Ton an' })),
+    }, icon(muted ? 'mute' : 'volume'), h('span', { text: muted ? tr('Stumm') : tr('Ton an') })),
     vol,
     relButtons(t) ?? '',
     trButton(t) ?? '',
@@ -1497,13 +1506,13 @@ function fillQuickbar(t: Tab, bar: HTMLElement): void {
       ...messages.map((m) => {
         const b = h('button', {
           type: 'button', class: 'qb-msg', disabled: !state?.auth.loggedIn,
-          title: state?.auth.loggedIn ? `In den Chat: ${expandMessage(m.text, t)}` : 'Dafür bei Twitch anmelden',
+          title: state?.auth.loggedIn ? tr`In den Chat: ${expandMessage(m.text, t)}` : tr('Dafür bei Twitch anmelden'),
         }, h('span', { text: m.label })) as HTMLButtonElement;
         b.addEventListener('click', () => void sendQuick(t, m, b));
         return b;
       }),
-      !messages.length ? h('span', { class: 'muted qb-empty', text: 'Noch keine Schnellnachrichten' }) : null),
-    iconButton('edit', 'Schnellnachrichten bearbeiten', () => openQuickDialog(), 'qb-edit'),
+      !messages.length ? h('span', { class: 'muted qb-empty', text: tr('Noch keine Schnellnachrichten') }) : null),
+    iconButton('edit', tr('Schnellnachrichten bearbeiten'), () => openQuickDialog(), 'qb-edit'),
   );
 }
 
@@ -1526,12 +1535,12 @@ function updateMuteButton(t: Tab): void {
   const btn = t.qbar?.querySelector<HTMLButtonElement>('.qb-mute');
   if (!btn) return;
   const muted = t.ready && t.wv.isAudioMuted();
-  const title = singleAudio() && t.id !== audioTabId ? 'Ton hierher holen (Strg+M)' : muted ? 'Ton einschalten (Strg+M)' : 'Stumm schalten (Strg+M)';
+  const title = singleAudio() && t.id !== audioTabId ? tr('Ton hierher holen (Strg+M)') : muted ? tr('Ton einschalten (Strg+M)') : tr('Stumm schalten (Strg+M)');
   if (btn.dataset.muted === String(muted) && btn.title === title) return;
   btn.dataset.muted = String(muted);
   btn.title = title;
   btn.classList.toggle('is-muted', muted);
-  btn.replaceChildren(icon(muted ? 'mute' : 'volume'), h('span', { text: muted ? 'Stumm' : 'Ton an' }));
+  btn.replaceChildren(icon(muted ? 'mute' : 'volume'), h('span', { text: muted ? tr('Stumm') : tr('Ton an') }));
 }
 
 // ---------- Schnellnachrichten bearbeiten ----------
@@ -1558,20 +1567,20 @@ function saveQuickDraft(): void {
 function renderQuickDialog(focusIndex?: number, focusField?: 'label' | 'text'): void {
   const list = document.getElementById('qm-list')!;
   list.replaceChildren(...qmDraft.map((m, i) => {
-    const label = h('input', { class: 'qm-label', value: m.label, maxlength: '24', placeholder: 'Knopf', 'aria-label': 'Beschriftung' }) as HTMLInputElement;
-    const text = h('input', { class: 'qm-text', value: m.text, maxlength: '450', placeholder: 'Nachricht für den Chat, z. B. Hallo {kanal}!', 'aria-label': 'Nachricht' }) as HTMLInputElement;
+    const label = h('input', { class: 'qm-label', value: m.label, maxlength: '24', placeholder: tr('Knopf'), 'aria-label': tr('Beschriftung') }) as HTMLInputElement;
+    const text = h('input', { class: 'qm-text', value: m.text, maxlength: '450', placeholder: tr('Nachricht für den Chat, z. B. Hallo {kanal}!'), 'aria-label': tr('Nachricht') }) as HTMLInputElement;
     label.addEventListener('input', () => { m.label = label.value; saveQuickDraft(); });
     text.addEventListener('input', () => { m.text = text.value; if (!m.label.trim()) m.label = text.value.slice(0, 24); saveQuickDraft(); });
     const row = h('div', { class: 'qm-row' },
       h('span', { class: 'qm-num', text: String(i + 1) }),
       label, text,
-      iconButton('up', 'Nach oben', () => { if (i > 0) { [qmDraft[i - 1], qmDraft[i]] = [qmDraft[i], qmDraft[i - 1]]; saveQuickDraft(); renderQuickDialog(); } }, i === 0 ? 'off' : ''),
-      iconButton('down', 'Nach unten', () => { if (i < qmDraft.length - 1) { [qmDraft[i + 1], qmDraft[i]] = [qmDraft[i], qmDraft[i + 1]]; saveQuickDraft(); renderQuickDialog(); } }, i === qmDraft.length - 1 ? 'off' : ''),
-      iconButton('trash', 'Entfernen', () => { qmDraft.splice(i, 1); saveQuickDraft(); renderQuickDialog(); }, 'danger'));
+      iconButton('up', tr('Nach oben'), () => { if (i > 0) { [qmDraft[i - 1], qmDraft[i]] = [qmDraft[i], qmDraft[i - 1]]; saveQuickDraft(); renderQuickDialog(); } }, i === 0 ? 'off' : ''),
+      iconButton('down', tr('Nach unten'), () => { if (i < qmDraft.length - 1) { [qmDraft[i + 1], qmDraft[i]] = [qmDraft[i], qmDraft[i + 1]]; saveQuickDraft(); renderQuickDialog(); } }, i === qmDraft.length - 1 ? 'off' : ''),
+      iconButton('trash', tr('Entfernen'), () => { qmDraft.splice(i, 1); saveQuickDraft(); renderQuickDialog(); }, 'danger'));
     if (focusIndex === i) setTimeout(() => (focusField === 'text' ? text : label).focus(), 0);
     return row;
   }));
-  if (!qmDraft.length) list.append(h('p', { class: 'muted rule-hint', text: 'Noch keine Schnellnachrichten – unten hinzufügen.' }));
+  if (!qmDraft.length) list.append(h('p', { class: 'muted rule-hint', text: tr('Noch keine Schnellnachrichten – unten hinzufügen.') }));
   (document.getElementById('qm-add') as HTMLButtonElement).disabled = qmDraft.length >= 20;
 }
 
@@ -1581,12 +1590,12 @@ function setupQuickDialog(): void {
     renderQuickDialog(qmDraft.length - 1, 'label');
   });
   document.getElementById('qm-reset')!.addEventListener('click', () => {
-    if (!confirm('Alle Schnellnachrichten auf die Beispiele zurücksetzen?')) return;
+    if (!confirm(tr('Alle Schnellnachrichten auf die Beispiele zurücksetzen?'))) return;
     qmDraft = [
-      { label: '👋 Hallo', text: 'Hallo {kanal} 👋' },
+      { label: tr('👋 Hallo'), text: tr('Hallo {kanal} 👋') },
       { label: 'GG', text: 'GG! 🎉' },
       { label: 'Lurk', text: '!lurk' },
-      { label: '❤️ Danke', text: 'Danke für den Stream, {kanal}! ❤️' },
+      { label: tr('❤️ Danke'), text: tr('Danke für den Stream, {kanal}! ❤️') },
     ];
     saveQuickDraft();
     renderQuickDialog();
@@ -1605,28 +1614,28 @@ function renderUpdate(next: AppState): void {
   const key = u.kind === 'available' || u.kind === 'ready' ? `${u.kind}:${u.version}` : '';
   if (key && key !== updToastFor) {
     updToastFor = key;
-    if (u.kind === 'ready') toast(`Update auf ${u.version} ist bereit – „Jetzt neu starten“ links unten.`);
-    else if (u.kind === 'available' && next.update.portable) toast(`Kanalwache ${u.version} ist da.`);
+    if (u.kind === 'ready') toast(tr`Update auf ${u.version} ist bereit – „Jetzt neu starten“ links unten.`);
+    else if (u.kind === 'available' && next.update.portable) toast(tr`Kanalwache ${u.version} ist da.`);
   }
   if (u.kind === 'available' && next.update.portable) {
     box.replaceChildren(h('div', { class: 'upd-box' },
-      h('div', { class: 'upd-text' }, h('strong', { text: `Kanalwache ${u.version} ist da` }), h('span', { class: 'muted', text: `Du hast ${next.update.version}` })),
+      h('div', { class: 'upd-text' }, h('strong', { text: tr`Kanalwache ${u.version} ist da` }), h('span', { class: 'muted', text: tr`Du hast ${next.update.version}` })),
       h('div', { class: 'upd-actions' },
-        h('button', { type: 'button', class: 'btn primary small', text: 'Herunterladen', onclick: () => void api.updateDownload() }),
-        h('button', { type: 'button', class: 'link-btn', text: 'Was ist neu?', onclick: () => void api.updateNotes() }))));
+        h('button', { type: 'button', class: 'btn primary small', text: tr('Herunterladen'), onclick: () => void api.updateDownload() }),
+        h('button', { type: 'button', class: 'link-btn', text: tr('Was ist neu?'), onclick: () => void api.updateNotes() }))));
   } else if (u.kind === 'available' || u.kind === 'downloading') {
     const pct = u.kind === 'downloading' ? u.percent : 0;
     const bar = h('span', { class: 'upd-bar-fill' });
     bar.style.width = `${pct}%`;
     box.replaceChildren(h('div', { class: 'upd-box' },
-      h('div', { class: 'upd-text' }, h('strong', { text: `Update ${u.version} wird geladen …` }), h('span', { class: 'muted', text: `${pct} %` })),
+      h('div', { class: 'upd-text' }, h('strong', { text: tr`Update ${u.version} wird geladen …` }), h('span', { class: 'muted', text: `${pct} %` })),
       h('span', { class: 'upd-bar' }, bar)));
   } else if (u.kind === 'ready') {
     box.replaceChildren(h('div', { class: 'upd-box ready' },
-      h('div', { class: 'upd-text' }, h('strong', { text: `Update ${u.version} ist bereit` }), h('span', { class: 'muted', text: 'Wird sonst beim Beenden installiert' })),
+      h('div', { class: 'upd-text' }, h('strong', { text: tr`Update ${u.version} ist bereit` }), h('span', { class: 'muted', text: tr('Wird sonst beim Beenden installiert') })),
       h('div', { class: 'upd-actions' },
-        h('button', { type: 'button', class: 'btn primary small', text: 'Jetzt neu starten', onclick: () => void api.updateInstall() }),
-        h('button', { type: 'button', class: 'link-btn', text: 'Was ist neu?', onclick: () => void api.updateNotes() }))));
+        h('button', { type: 'button', class: 'btn primary small', text: tr('Jetzt neu starten'), onclick: () => void api.updateInstall() }),
+        h('button', { type: 'button', class: 'link-btn', text: tr('Was ist neu?'), onclick: () => void api.updateNotes() }))));
   } else {
     box.replaceChildren();
   }
@@ -1636,19 +1645,19 @@ function renderUpdate(next: AppState): void {
 function renderUpdateSettings(): void {
   if (!state) return;
   const u = state.update;
-  document.getElementById('upd-version')!.textContent = `Version ${u.version} · ${u.portable ? 'portable' : 'installiert'}`;
+  document.getElementById('upd-version')!.textContent = `Version ${u.version} · ${u.portable ? 'portable' : tr('installiert')}`;
   const st = u.state;
   const btn = document.getElementById('btn-upd-check') as HTMLButtonElement;
   btn.disabled = st.kind === 'checking' || st.kind === 'downloading';
   document.getElementById('upd-status')!.textContent =
-    !u.supported ? 'Updates gibt es nur in der fertigen App.'
-      : st.kind === 'checking' ? 'Suche nach Updates …'
-        : st.kind === 'none' ? `Kanalwache ist aktuell (geprüft ${new Date(st.checkedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}).`
-          : st.kind === 'available' ? (u.portable ? `Version ${st.version} ist verfügbar – „Herunterladen“ links unten lädt die neue portable .exe.` : `Version ${st.version} wird geladen …`)
-            : st.kind === 'downloading' ? `Version ${st.version} wird geladen … ${st.percent} %`
-              : st.kind === 'ready' ? `Version ${st.version} ist bereit – „Jetzt neu starten“ oder beim Beenden.`
-                : st.kind === 'error' ? `Update-Prüfung fehlgeschlagen: ${st.message}`
-                  : u.portable ? 'Die portable Version zeigt neue Versionen an; heruntergeladen wird über den Browser.' : 'Neue Versionen werden im Hintergrund geladen und beim Neustart installiert.';
+    !u.supported ? tr('Updates gibt es nur in der fertigen App.')
+      : st.kind === 'checking' ? tr('Suche nach Updates …')
+        : st.kind === 'none' ? tr`Kanalwache ist aktuell (geprüft ${new Date(st.checkedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}).`
+          : st.kind === 'available' ? (u.portable ? tr`Version ${st.version} ist verfügbar – „Herunterladen“ links unten lädt die neue portable .exe.` : tr`Version ${st.version} wird geladen …`)
+            : st.kind === 'downloading' ? tr`Version ${st.version} wird geladen … ${st.percent} %`
+              : st.kind === 'ready' ? tr`Version ${st.version} ist bereit – „Jetzt neu starten“ oder beim Beenden.`
+                : st.kind === 'error' ? tr`Update-Prüfung fehlgeschlagen: ${st.message}`
+                  : u.portable ? tr('Die portable Version zeigt neue Versionen an; heruntergeladen wird über den Browser.') : tr('Neue Versionen werden im Hintergrund geladen und beim Neustart installiert.');
 }
 
 // ---------- Ton: nur ein Tab ----------
@@ -1750,19 +1759,19 @@ let clipBusy = false;
 async function createClip(t: Tab): Promise<void> {
   if (!canClip(t) || clipBusy) return;
   if (channelByLogin(t.login!)?.status?.live === false) {
-    toast(`${tabLabel(t)} ist offline – Clips gehen nur von laufenden Streams.`);
+    toast(tr`${tabLabel(t)} ist offline – Clips gehen nur von laufenden Streams.`);
     return;
   }
-  if (!t.ready) { toast('Der Player lädt noch – gleich nochmal versuchen.'); return; }
+  if (!t.ready) { toast(tr('Der Player lädt noch – gleich nochmal versuchen.')); return; }
   clipBusy = true;
   try {
     // userGesture = true, damit Twitch das Clip-Fenster öffnen darf
     const r = await t.wv.executeJavaScript(CLIP_JS, true);
-    if (r === 'clicked' || r === 'hotkey') toast('Clip wird erstellt – Twitchs Clip-Editor öffnet sich in einem eigenen Fenster.');
-    else if (r === 'disabled') toast('Twitch erlaubt in diesem Kanal gerade keine Clips (z. B. nur für Follower/Abonnenten oder abgeschaltet).');
-    else toast('Kein Player gefunden – Clip konnte nicht erstellt werden.');
+    if (r === 'clicked' || r === 'hotkey') toast(tr('Clip wird erstellt – Twitchs Clip-Editor öffnet sich in einem eigenen Fenster.'));
+    else if (r === 'disabled') toast(tr('Twitch erlaubt in diesem Kanal gerade keine Clips (z. B. nur für Follower/Abonnenten oder abgeschaltet).'));
+    else toast(tr('Kein Player gefunden – Clip konnte nicht erstellt werden.'));
   } catch {
-    toast('Clip konnte nicht erstellt werden.');
+    toast(tr('Clip konnte nicht erstellt werden.'));
   } finally {
     setTimeout(() => { clipBusy = false; }, 1500);
   }
@@ -1811,30 +1820,30 @@ function showTabMenu(t: Tab, x: number, y: number): void {
   const idx = ids.indexOf(t.id);
   const muted = t.ready && t.wv.isAudioMuted();
   showMenu(x, y, [
-    { label: 'Neu laden', icon: 'refresh', hint: 'Strg+R', onClick: () => reloadTab(t) },
+    { label: tr('Neu laden'), icon: 'refresh', hint: tr('Strg+R'), onClick: () => reloadTab(t) },
     ...(t.kind === 'stream' ? [{
-      label: singleAudio() && t.id !== audioTabId ? 'Ton hierher holen' : muted ? 'Ton einschalten' : 'Stumm schalten',
-      icon: (muted ? 'volume' : 'mute') as keyof typeof ICONS, hint: 'Strg+M', onClick: () => toggleMute(t),
+      label: singleAudio() && t.id !== audioTabId ? tr('Ton hierher holen') : muted ? tr('Ton einschalten') : tr('Stumm schalten'),
+      icon: (muted ? 'volume' : 'mute') as keyof typeof ICONS, hint: tr('Strg+M'), onClick: () => toggleMute(t),
     }] : []),
-    { label: 'Im Browser öffnen', icon: 'external', onClick: () => openTabExternal(t) },
+    { label: tr('Im Browser öffnen'), icon: 'external', onClick: () => openTabExternal(t) },
     ...(t.kind === 'stream' && t.login && channelByLogin(t.login)
-      ? [{ label: isStarred(t.login) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten', icon: 'star' as keyof typeof ICONS, hint: 'Strg+D', onClick: () => toggleStar(t.login!) }]
+      ? [{ label: isStarred(t.login) ? tr('Aus den Favoriten entfernen') : tr('Zu den Favoriten'), icon: 'star' as keyof typeof ICONS, hint: tr('Strg+D'), onClick: () => toggleStar(t.login!) }]
       : []),
     ...(canClip(t)
-      ? [{ label: 'Clip erstellen', icon: 'clip' as keyof typeof ICONS, hint: 'Alt+X', onClick: () => void createClip(t) }]
+      ? [{ label: tr('Clip erstellen'), icon: 'clip' as keyof typeof ICONS, hint: 'Alt+X', onClick: () => void createClip(t) }]
       : []),
     ...(t.rec || canRecord(t)
-      ? [{ label: t.rec ? 'Aufnahme beenden' : 'Aufnahme starten', icon: 'record' as keyof typeof ICONS, hint: 'Strg+Umschalt+R', onClick: () => void toggleRecording(t) }]
+      ? [{ label: t.rec ? tr('Aufnahme beenden') : tr('Aufnahme starten'), icon: 'record' as keyof typeof ICONS, hint: tr('Strg+Umschalt+R'), onClick: () => void toggleRecording(t) }]
       : []),
     { sep: true },
-    { label: 'Nach ganz links', icon: 'left', disabled: idx === 0, onClick: () => moveTab(t.id, ids[0], true) },
-    { label: 'Nach ganz rechts', icon: 'right', disabled: idx === ids.length - 1, onClick: () => moveTab(t.id, ids[ids.length - 1], false) },
+    { label: tr('Nach ganz links'), icon: 'left', disabled: idx === 0, onClick: () => moveTab(t.id, ids[0], true) },
+    { label: tr('Nach ganz rechts'), icon: 'right', disabled: idx === ids.length - 1, onClick: () => moveTab(t.id, ids[ids.length - 1], false) },
     { sep: true },
-    { label: 'Tab schließen', icon: 'close', hint: 'Strg+W', onClick: () => closeTab(t.id) },
-    { label: 'Andere Tabs schließen', disabled: ids.length < 2, onClick: () => closeTabs(ids.filter((id) => id !== t.id)) },
-    { label: 'Tabs rechts davon schließen', disabled: idx === ids.length - 1, onClick: () => closeTabs(ids.slice(idx + 1)) },
-    { label: 'Offline-Streams schließen', disabled: !ids.some((id) => isOfflineTab(id)), onClick: () => closeTabs(ids.filter(isOfflineTab)) },
-    { label: 'Alle Tabs schließen', danger: true, onClick: () => closeTabs(ids) },
+    { label: tr('Tab schließen'), icon: 'close', hint: tr('Strg+W'), onClick: () => closeTab(t.id) },
+    { label: tr('Andere Tabs schließen'), disabled: ids.length < 2, onClick: () => closeTabs(ids.filter((id) => id !== t.id)) },
+    { label: tr('Tabs rechts davon schließen'), disabled: idx === ids.length - 1, onClick: () => closeTabs(ids.slice(idx + 1)) },
+    { label: tr('Offline-Streams schließen'), disabled: !ids.some((id) => isOfflineTab(id)), onClick: () => closeTabs(ids.filter(isOfflineTab)) },
+    { label: tr('Alle Tabs schließen'), danger: true, onClick: () => closeTabs(ids) },
   ]);
 }
 
@@ -1868,7 +1877,7 @@ function toggleTabList(force?: boolean): void {
 function tabListEntries(): { id: string; label: string; t: Tab | null }[] {
   const q = (document.querySelector<HTMLInputElement>('#tab-list input')?.value ?? '').trim().toLowerCase();
   const all = [
-    { id: 'home', label: 'Übersicht', t: null },
+    { id: 'home', label: tr('Übersicht'), t: null },
     { id: 'giveaways', label: 'Giveaways', t: null },
     ...[...tabs.values()].map((t) => ({ id: t.id, label: tabLabel(t), t })),
   ];
@@ -1893,12 +1902,12 @@ function renderTabList(): void {
             : ch ? avatar(ch, 'xs') : icon('user'),
       h('span', { class: 'tl-label', text: e.label }),
       t && t.mode !== 'viewer' ? h('span', { class: 'muted tl-sub', text: MODE_LABEL[t.mode] }) : null,
-      t?.rec ? h('span', { class: 'rec-badge', title: 'Aufnahme läuft' }, 'REC') : null,
-      live ? h('span', { class: t?.playing === false ? 'tl-paused' : 'live-dot', title: t?.playing === false ? 'pausiert' : 'live' }) : null,
-      t && isAudible(t) && singleAudio() ? h('span', { class: 'tl-audio', title: 'Ton kommt aus diesem Tab' }, icon('volume')) : null,
-      t && t.ready && t.wv.isAudioMuted() && (!singleAudio() || t.id === audioTabId) ? h('span', { class: 'tl-muted', title: 'stumm' }, icon('mute')) : null,
-      i < 9 ? h('kbd', { text: `Strg+${tabSequence().indexOf(e.id) + 1}` }) : null,
-      t ? iconButton('close', 'Schließen', (ev) => { ev.stopPropagation(); closeTab(t.id); }, 'tl-close') : null,
+      t?.rec ? h('span', { class: 'rec-badge', title: tr('Aufnahme läuft') }, 'REC') : null,
+      live ? h('span', { class: t?.playing === false ? 'tl-paused' : 'live-dot', title: t?.playing === false ? tr('pausiert') : 'live' }) : null,
+      t && isAudible(t) && singleAudio() ? h('span', { class: 'tl-audio', title: tr('Ton kommt aus diesem Tab') }, icon('volume')) : null,
+      t && t.ready && t.wv.isAudioMuted() && (!singleAudio() || t.id === audioTabId) ? h('span', { class: 'tl-muted', title: tr('stumm') }, icon('mute')) : null,
+      i < 9 ? h('kbd', { text: tr`Strg+${tabSequence().indexOf(e.id) + 1}` }) : null,
+      t ? iconButton('close', tr('Schließen'), (ev) => { ev.stopPropagation(); closeTab(t.id); }, 'tl-close') : null,
     );
     row.addEventListener('mousemove', () => {
       if (tabListSel === i) return;
@@ -1908,8 +1917,8 @@ function renderTabList(): void {
     return row;
   }));
   // Strg+Zahl nur anzeigen, wo es gilt (1–9)
-  list.querySelectorAll('kbd').forEach((k) => { if (Number(k.textContent!.replace('Strg+', '')) > 9) k.remove(); });
-  if (!entries.length) list.append(h('p', { class: 'muted tl-empty', text: 'Kein Tab passt zur Suche.' }));
+  list.querySelectorAll('kbd').forEach((k) => { if (Number(k.textContent!.replace(tr('Strg+'), '')) > 9) k.remove(); });
+  if (!entries.length) list.append(h('p', { class: 'muted tl-empty', text: tr('Kein Tab passt zur Suche.') }));
   list.querySelector('.tl-row.sel')?.scrollIntoView({ block: 'nearest' });
   const closeAll = document.getElementById('tab-list-closeall') as HTMLButtonElement;
   closeAll.disabled = !tabs.size;
@@ -1973,10 +1982,10 @@ function toggleStar(login: string): void {
   const list = starred();
   if (list.includes(login)) {
     setStarred(list.filter((l) => l !== login));
-    toast(`${nameOf(login)} ist kein Favorit mehr.`);
+    toast(tr`${nameOf(login)} ist kein Favorit mehr.`);
   } else {
     setStarred([...list, login]);
-    toast(`${nameOf(login)} ist jetzt Favorit – Alt+${Math.min(list.length + 1, 9)}${list.length >= 9 ? ' (bzw. Alt+←/→)' : ''}.`);
+    toast(tr`${nameOf(login)} ist jetzt Favorit – Alt+${Math.min(list.length + 1, 9)}${list.length >= 9 ? tr(' (bzw. Alt+←/→)') : ''}.`);
   }
 }
 
@@ -1990,7 +1999,7 @@ function moveStar(login: string, to: number): void {
 function cycleFavorites(dir: 1 | -1): void {
   const list = starred().filter((l) => channelByLogin(l)?.status?.live || tabs.has(`stream:${l}`));
   if (!list.length) {
-    toast(starred().length ? 'Gerade ist keiner deiner Favoriten live.' : 'Noch keine Favoriten – Stern am Kanal klicken oder Strg+D im Stream.');
+    toast(starred().length ? tr('Gerade ist keiner deiner Favoriten live.') : tr('Noch keine Favoriten – Stern am Kanal klicken oder Strg+D im Stream.'));
     return;
   }
   const cur = tabs.get(activeId)?.login ?? null;
@@ -2026,7 +2035,7 @@ function renderFavBar(): void {
       type: 'button',
       class: `fav-chip${s?.live ? ' live' : ' offline'}${open ? ' open' : ''}${active ? ' active' : ''}`,
       draggable: 'true',
-      title: `${displayName(c)} – ${s?.live ? `live${s.viewers != null ? ` · ${fmtViewers(s.viewers)} Zuschauer` : ''}${s.game ? ` · ${s.game}` : ''}` : 'offline'}${i < 9 ? ` · Alt+${i + 1}` : ''}`,
+      title: `${displayName(c)} – ${s?.live ? `live${s.viewers != null ? tr` · ${fmtViewers(s.viewers)} Zuschauer` : ''}${s.game ? ` · ${s.game}` : ''}` : 'offline'}${i < 9 ? ` · Alt+${i + 1}` : ''}`,
     },
       i < 9 ? h('kbd', { class: 'fav-key', text: String(i + 1) }) : null,
       avatar(c, 'xs'),
@@ -2040,13 +2049,13 @@ function renderFavBar(): void {
     chip.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       showMenu(e.clientX, e.clientY, [
-        { label: open ? 'Zum Tab wechseln' : 'Öffnen', icon: 'right', onClick: () => openStream(login, { auto: false, muted: false, focus: true }) },
+        { label: open ? tr('Zum Tab wechseln') : tr('Öffnen'), icon: 'right', onClick: () => openStream(login, { auto: false, muted: false, focus: true }) },
         { sep: true },
-        { label: 'Nach links', icon: 'left', disabled: i === 0, onClick: () => moveStar(login, i - 1) },
-        { label: 'Nach rechts', icon: 'right', disabled: i === list.length - 1, onClick: () => moveStar(login, i + 1) },
+        { label: tr('Nach links'), icon: 'left', disabled: i === 0, onClick: () => moveStar(login, i - 1) },
+        { label: tr('Nach rechts'), icon: 'right', disabled: i === list.length - 1, onClick: () => moveStar(login, i + 1) },
         { sep: true },
-        ...(open ? [{ label: 'Tab schließen', icon: 'close' as keyof typeof ICONS, onClick: () => closeTab(`stream:${login}`) }] : []),
-        { label: 'Aus den Favoriten entfernen', icon: 'star', danger: true, onClick: () => toggleStar(login) },
+        ...(open ? [{ label: tr('Tab schließen'), icon: 'close' as keyof typeof ICONS, onClick: () => closeTab(`stream:${login}`) }] : []),
+        { label: tr('Aus den Favoriten entfernen'), icon: 'star', danger: true, onClick: () => toggleStar(login) },
       ]);
     });
     // Umsortieren per Ziehen
@@ -2088,8 +2097,8 @@ function renderFavBar(): void {
   }, { passive: false });
   const liveCount = list.filter((l) => channelByLogin(l)?.status?.live).length;
   bar.replaceChildren(
-    h('span', { class: 'fav-label', title: 'Favoriten: Alt+1–9 springt direkt hin, Alt+←/→ schaltet zwischen den Favoriten durch, die live oder offen sind. Strg+D: aktiven Stream zum Favoriten machen.' },
-      icon('star'), h('span', { text: liveCount ? `${liveCount}/${list.length} live` : 'Favoriten' })),
+    h('span', { class: 'fav-label', title: tr('Favoriten: Alt+1–9 springt direkt hin, Alt+←/→ schaltet zwischen den Favoriten durch, die live oder offen sind. Strg+D: aktiven Stream zum Favoriten machen.') },
+      icon('star'), h('span', { text: liveCount ? `${liveCount}/${list.length} live` : tr('Favoriten') })),
     scroller,
   );
   scroller.scrollLeft = favScroll;
@@ -2269,7 +2278,7 @@ function completeRaid(source: string, target: string, targetName: string): void 
   openStream(target.toLowerCase(), { auto: false, muted: false, focus: true });
   const src = tabs.get(`stream:${source}`);
   if (src) setTimeout(() => { if (tabs.has(src.id)) closeTab(src.id); }, 400);
-  toast(`Raid ist durch – weiter bei ${targetName}.`);
+  toast(tr`Raid ist durch – weiter bei ${targetName}.`);
 }
 
 async function watchRaids(): Promise<void> {
@@ -2302,7 +2311,7 @@ async function watchRaids(): Promise<void> {
             raidJoined.delete(t.login);
             for (const k of [...raidSeen.keys()]) if (k.startsWith(`${t.login}>`)) raidSeen.delete(k);
             armed.onDone();
-            toast('Der Raid wurde abgebrochen – du bleibst hier.');
+            toast(tr('Der Raid wurde abgebrochen – du bleibst hier.'));
             continue;
           }
           const bannerGone = armed.bannerSeen && !banner && Date.now() - (armed.bannerAt ?? 0) > 2500;
@@ -2381,15 +2390,15 @@ function showRaid(r: RaidInfo): void {
     // Sonst warten, bis im Chat der Quelle der Abschluss kommt – erst dann wechseln und die Quelle schließen
     clearInterval(timer);
     card.classList.add('armed');
-    status.textContent = `Mitraiden zugesagt – sobald der Raid durch ist, öffnet sich ${targetName} und dieser Tab schließt sich.`;
+    status.textContent = tr`Mitraiden zugesagt – sobald der Raid durch ist, öffnet sich ${targetName} und dieser Tab schließt sich.`;
     status.hidden = false;
     actions.replaceChildren(
-      h('button', { type: 'button', class: 'btn', text: 'Abbrechen', onclick: () => { armedRaids.delete(r.source); raidJoined.delete(r.source); close(); toast('Mitraiden abgebrochen.'); } }),
-      h('button', { type: 'button', class: 'btn primary raid-go', onclick: () => completeRaid(r.source, r.target, targetName) }, icon('sword'), h('span', { text: 'Jetzt wechseln' })),
+      h('button', { type: 'button', class: 'btn', text: tr('Abbrechen'), onclick: () => { armedRaids.delete(r.source); raidJoined.delete(r.source); close(); toast(tr('Mitraiden abgebrochen.')); } }),
+      h('button', { type: 'button', class: 'btn primary raid-go', onclick: () => completeRaid(r.source, r.target, targetName) }, icon('sword'), h('span', { text: tr('Jetzt wechseln') })),
     );
     armedRaids.set(r.source, { target: r.target, targetName, at: Date.now(), onDone: () => close() });
     raidJoined.set(r.source, { target: r.target.toLowerCase(), at: Date.now() });
-    toast(`Mitraiden zugesagt – gewechselt wird, wenn der Raid durch ist.`);
+    toast(tr(`Mitraiden zugesagt – gewechselt wird, wenn der Raid durch ist.`));
   };
   const status = h('p', { class: 'raid-hint raid-wait' });
   status.hidden = true;
@@ -2402,24 +2411,24 @@ function showRaid(r: RaidInfo): void {
     }
   };
 
-  const card: HTMLElement = h('article', { class: `raid-card${r.guessed ? ' guessed' : ''}`, 'data-key': key, role: 'alertdialog', 'aria-label': `${fromName} raidet ${r.target}` },
+  const card: HTMLElement = h('article', { class: `raid-card${r.guessed ? ' guessed' : ''}`, 'data-key': key, role: 'alertdialog', 'aria-label': tr`${fromName} raidet ${r.target}` },
     h('header', { class: 'raid-head' },
       icon('sword'),
-      h('span', { class: 'raid-kicker', text: r.guessed ? 'Raid (vermutlich)' : r.done ? 'Raid abgeschlossen' : 'Raid' }),
-      iconButton('close', 'Ausblenden', () => close(), 'raid-x')),
+      h('span', { class: 'raid-kicker', text: r.guessed ? tr('Raid (vermutlich)') : r.done ? tr('Raid abgeschlossen') : 'Raid' }),
+      iconButton('close', tr('Ausblenden'), () => close(), 'raid-x')),
     h('div', { class: 'raid-main' },
       ch ? avatar(ch) : h('span', { class: 'avatar md placeholder', text: r.source[0].toUpperCase() }),
       h('p', { class: 'raid-line' },
-        h('strong', { text: fromName }), r.done ? ' hat ' : ' raidet ', h('strong', { class: 'raid-target', text: targetName }), r.done ? ' geraidet' : null)),
+        h('strong', { text: fromName }), r.done ? tr(' hat ') : tr(' raidet '), h('strong', { class: 'raid-target', text: targetName }), r.done ? tr(' geraidet') : null)),
     r.text ? h('p', { class: 'raid-text', text: r.text }) : null,
-    r.guessed ? h('p', { class: 'raid-hint', text: 'Aus der Ansage im Chat geschlossen – der Stream ist gerade zu Ende gegangen.' }) : null,
+    r.guessed ? h('p', { class: 'raid-hint', text: tr('Aus der Ansage im Chat geschlossen – der Stream ist gerade zu Ende gegangen.') }) : null,
     status,
     actions,
     bar,
   );
   actions.append(
-    h('button', { type: 'button', class: 'btn', text: 'Nicht mitraiden', onclick: declineRaid }),
-    h('button', { type: 'button', class: 'btn primary raid-go', onclick: joinRaid }, icon('sword'), h('span', { text: 'Mitraiden' })));
+    h('button', { type: 'button', class: 'btn', text: tr('Nicht mitraiden'), onclick: declineRaid }),
+    h('button', { type: 'button', class: 'btn primary raid-go', onclick: joinRaid }, icon('sword'), h('span', { text: tr('Mitraiden') })));
   if (!r.guessed) card.dataset.banner = '1';
 
   // 3 Minuten stehen lassen; beim Drüberfahren anhalten
@@ -2465,7 +2474,7 @@ function handleShortcut(name: string): void {
       const id = `stream:${last.login}`;
       if (last.index < ids.length - 1 && ids[last.index] !== id) moveTab(id, ids[last.index], true);
     }
-    else toast('Kein geschlossener Tab zum Wiederherstellen.');
+    else toast(tr('Kein geschlossener Tab zum Wiederherstellen.'));
   } else if (name === 'mute') {
     if (active) toggleMute(active);
   } else if (name === 'reload') {
@@ -2477,17 +2486,17 @@ function handleShortcut(name: string): void {
   } else if (/^fav[1-9]$/.test(name)) {
     const login = starred()[Number(name.slice(3)) - 1];
     if (login) openStream(login, { auto: false, muted: false, focus: true });
-    else toast(`Es gibt keinen Favoriten Nr. ${name.slice(3)}.`);
+    else toast(tr`Es gibt keinen Favoriten Nr. ${name.slice(3)}.`);
   } else if (name === 'star') {
     if (active?.kind === 'stream' && active.login && channelByLogin(active.login)) toggleStar(active.login);
-    else toast('Favorit wird man über den Stern am Kanal oder mit Strg+D in einem Stream-Tab.');
+    else toast(tr('Favorit wird man über den Stern am Kanal oder mit Strg+D in einem Stream-Tab.'));
   } else if (name === 'clip') {
     if (active && canClip(active)) void createClip(active);
-    else if (!state?.auth.loggedIn) toast('Clips erstellen geht nur, wenn du bei Twitch angemeldet bist.');
-    else toast('Clips gehen nur in Stream-Tabs.');
+    else if (!state?.auth.loggedIn) toast(tr('Clips erstellen geht nur, wenn du bei Twitch angemeldet bist.'));
+    else toast(tr('Clips gehen nur in Stream-Tabs.'));
   } else if (name === 'record') {
     if (active && (active.rec || canRecord(active))) void toggleRecording(active);
-    else toast('Aufnehmen geht nur in Stream-Tabs von Kanälen, in denen du Mod bist.');
+    else toast(tr('Aufnehmen geht nur in Stream-Tabs von Kanälen, in denen du Mod bist.'));
   }
 }
 
@@ -2497,9 +2506,9 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
   const s = c.status;
   const open = tabs.has(`stream:${c.login}`);
   const sub = !s
-    ? 'Wird geprüft …'
+    ? tr('Wird geprüft …')
     : !s.exists
-      ? 'Kanal nicht gefunden'
+      ? tr('Kanal nicht gefunden')
       : s.live
         ? s.game || 'Live'
         : 'Offline';
@@ -2512,52 +2521,52 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
       avatar(c),
       s?.live ? h('span', { class: 'live-ring' }) : null,
       hasOpenGiveaway(c.login)
-        ? h('button', { class: 'gift-flag', type: 'button', title: 'Giveaway läuft – anzeigen', onclick: (e: MouseEvent) => { e.stopPropagation(); activate('giveaways'); } }, icon('gift'))
+        ? h('button', { class: 'gift-flag', type: 'button', title: tr('Giveaway läuft – anzeigen'), onclick: (e: MouseEvent) => { e.stopPropagation(); activate('giveaways'); } }, icon('gift'))
         : null),
     h('div', { class: 'channel-text' },
       h('span', { class: 'channel-name' },
         h('span', { class: 'cn-text', text: displayName(c) }),
-        isStarred(c.login) ? h('span', { class: 'cn-star', title: 'Favorit' }, icon('star')) : null,
+        isStarred(c.login) ? h('span', { class: 'cn-star', title: tr('Favorit') }, icon('star')) : null,
         streakBadge(c.login)),
       h('span', { class: 'channel-sub' },
-        isMod(c.login) ? h('span', { class: 'mod-badge', title: 'Du bist hier Moderator' }, icon('shield'), 'Mod') : null,
+        isMod(c.login) ? h('span', { class: 'mod-badge', title: tr('Du bist hier Moderator') }, icon('shield'), 'Mod') : null,
         isMod(c.login) ? ' · ' : null,
         sub),
     ),
     h('span', { class: 'channel-flags' },
-      c.notify ? h('span', { class: 'flag', title: 'Benachrichtigung an' }, icon('bell')) : null,
-      c.autoOpen ? h('span', { class: 'flag', title: 'Schaut automatisch zu, wenn live' }, icon('eye')) : null,
-      isMod(c.login) && c.openAsMod ? h('span', { class: 'flag mod', title: 'Öffnet gleich die Mod-Ansicht' }, icon('shield')) : null),
+      c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
+      c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null,
+      isMod(c.login) && c.openAsMod ? h('span', { class: 'flag mod', title: tr('Öffnet gleich die Mod-Ansicht') }, icon('shield')) : null),
     s?.live ? h('span', { class: 'viewers', text: fmtViewers(s.viewers) }) : null,
     h('div', { class: 'channel-actions' },
-      iconButton('bell', c.notify ? 'Benachrichtigung aus' : 'Benachrichtigen, wenn live', (e) => {
+      iconButton('bell', c.notify ? tr('Benachrichtigung aus') : tr('Benachrichtigen, wenn live'), (e) => {
         e.stopPropagation();
         void api.updateChannel(c.login, { notify: !c.notify });
       }, c.notify ? 'on' : 'off'),
-      iconButton('star', isStarred(c.login) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten (Favoritenleiste, Alt+←/→)', (e) => {
+      iconButton('star', isStarred(c.login) ? tr('Aus den Favoriten entfernen') : tr('Zu den Favoriten (Favoritenleiste, Alt+←/→)'), (e) => {
         e.stopPropagation();
         toggleStar(c.login);
       }, isStarred(c.login) ? 'star-on hover-only' : 'off hover-only'),
-      iconButton('eye', c.autoOpen ? 'Nicht mehr automatisch zuschauen' : 'Automatisch zuschauen, wenn live', (e) => {
+      iconButton('eye', c.autoOpen ? tr('Nicht mehr automatisch zuschauen') : tr('Automatisch zuschauen, wenn live'), (e) => {
         e.stopPropagation();
         void api.updateChannel(c.login, { autoOpen: !c.autoOpen });
       }, c.autoOpen ? 'on' : 'off'),
       isMod(c.login)
-        ? iconButton('shield', c.openAsMod ? 'Beim Live-Gehen normal öffnen' : 'Beim Live-Gehen gleich die Mod-Ansicht öffnen', (e) => {
+        ? iconButton('shield', c.openAsMod ? tr('Beim Live-Gehen normal öffnen') : tr('Beim Live-Gehen gleich die Mod-Ansicht öffnen'), (e) => {
             e.stopPropagation();
             void api.updateChannel(c.login, { openAsMod: !c.openAsMod });
           }, c.openAsMod ? 'on mod' : 'off hover-only')
         : null,
       !opts.own && opts.index! > 0
-        ? iconButton('up', 'Nach oben', (e) => { e.stopPropagation(); void api.moveChannel(c.login, -1); }, 'hover-only')
+        ? iconButton('up', tr('Nach oben'), (e) => { e.stopPropagation(); void api.moveChannel(c.login, -1); }, 'hover-only')
         : null,
       !opts.own && opts.index! < opts.count! - 1
-        ? iconButton('down', 'Nach unten', (e) => { e.stopPropagation(); void api.moveChannel(c.login, 1); }, 'hover-only')
+        ? iconButton('down', tr('Nach unten'), (e) => { e.stopPropagation(); void api.moveChannel(c.login, 1); }, 'hover-only')
         : null,
       !opts.own
-        ? iconButton('trash', 'Entfernen', (e) => {
+        ? iconButton('trash', tr('Entfernen'), (e) => {
             e.stopPropagation();
-            if (confirm(`${displayName(c)} aus der Liste entfernen?`)) void api.removeChannel(c.login);
+            if (confirm(tr`${displayName(c)} aus der Liste entfernen?`)) void api.removeChannel(c.login);
           }, 'hover-only danger')
         : null,
     ),
@@ -2575,10 +2584,10 @@ function renderSidebar(): void {
     state.auth.loggedIn
       ? h('div', { class: 'auth ok' },
           h('span', { class: 'auth-dot' }),
-          h('span', { text: `Angemeldet als ${state.auth.user ?? 'Twitch-Nutzer'}` }))
+          h('span', { text: tr`Angemeldet als ${state.auth.user ?? tr('Twitch-Nutzer')}` }))
       : h('div', { class: 'auth warn' },
-          h('span', { text: 'Nicht angemeldet – du wirst nicht als Zuschauer gezählt.' }),
-          h('button', { class: 'btn primary small', type: 'button', text: 'Bei Twitch anmelden', onclick: openLogin })),
+          h('span', { text: tr('Nicht angemeldet – du wirst nicht als Zuschauer gezählt.') }),
+          h('button', { class: 'btn primary small', type: 'button', text: tr('Bei Twitch anmelden'), onclick: openLogin })),
   );
 
   // Eigener Kanal
@@ -2586,12 +2595,12 @@ function renderSidebar(): void {
   if (state.own) {
     own.replaceChildren(channelRow(state.own, { own: true }));
   } else {
-    const input = h('input', { placeholder: 'Dein Kanalname', spellcheck: 'false' });
-    const form = h('form', { class: 'inline-form', autocomplete: 'off' }, input, h('button', { type: 'submit', text: 'Festlegen' }));
+    const input = h('input', { placeholder: tr('Dein Kanalname'), spellcheck: 'false' });
+    const form = h('form', { class: 'inline-form', autocomplete: 'off' }, input, h('button', { type: 'submit', text: tr('Festlegen') }));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const r = await api.setOwn(input.value);
-      if (!r.ok) toast(r.error ?? 'Ging nicht.');
+      if (!r.ok) toast(r.error ?? tr('Ging nicht.'));
     });
     own.replaceChildren(form);
   }
@@ -2623,8 +2632,8 @@ function renderSidebar(): void {
   if (!collapsible || !offlineCollapsed) {
     for (const { c, i } of offline) favs.append(channelRow(c, { own: false, index: i, count: state.favorites.length }));
   }
-  if (!state.favorites.length) favs.append(h('p', { class: 'muted small', text: 'Noch keine Kanäle. Füge unten einen hinzu oder übernimm die Kanäle, denen du folgst.' }));
-  else if (q && !order.length) favs.append(h('p', { class: 'muted small', text: 'Kein Kanal passt zur Suche.' }));
+  if (!state.favorites.length) favs.append(h('p', { class: 'muted small', text: tr('Noch keine Kanäle. Füge unten einen hinzu oder übernimm die Kanäle, denen du folgst.') }));
+  else if (q && !order.length) favs.append(h('p', { class: 'muted small', text: tr('Kein Kanal passt zur Suche.') }));
   document.getElementById('btn-follows')!.hidden = !state.auth.loggedIn;
   document.getElementById('live-count')!.textContent = live.length ? `${live.length} live` : '';
 
@@ -2632,11 +2641,11 @@ function renderSidebar(): void {
   const lc = document.getElementById('last-check')!;
   lc.classList.toggle('error', !!state.lastError);
   lc.textContent = state.checking
-    ? 'Prüfe …'
+    ? tr('Prüfe …')
     : state.lastError
-      ? `Fehler: ${state.lastError}`
+      ? tr`Fehler: ${state.lastError}`
       : state.lastCheck
-        ? `Geprüft ${new Date(state.lastCheck).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
+        ? tr`Geprüft ${new Date(state.lastCheck).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`
         : '';
   lc.title = state.lastError ?? '';
 }
@@ -2657,9 +2666,9 @@ function renderHome(): void {
     parts.push(
       h('div', { class: 'notice' },
         h('div', {},
-          h('strong', { text: 'Einmal bei Twitch anmelden' }),
-          h('p', { text: 'Dann schaust du mit deinem Account zu: Du zählst als Zuschauer, kannst chatten und sammelst Kanalpunkte. Die Anmeldung bleibt gespeichert.' })),
-        h('button', { class: 'btn primary', type: 'button', text: 'Anmelden', onclick: openLogin })),
+          h('strong', { text: tr('Einmal bei Twitch anmelden') }),
+          h('p', { text: tr('Dann schaust du mit deinem Account zu: Du zählst als Zuschauer, kannst chatten und sammelst Kanalpunkte. Die Anmeldung bleibt gespeichert.') })),
+        h('button', { class: 'btn primary', type: 'button', text: tr('Anmelden'), onclick: openLogin })),
     );
   }
 
@@ -2669,23 +2678,23 @@ function renderHome(): void {
       h('button', { class: 'gw-banner', type: 'button', onclick: () => activate('giveaways') },
         icon('gift'),
         h('span', { text: gws.length === 1
-          ? `Giveaway bei ${nameOf(gws[0].channel)} – mit ${gws[0].entry} teilnehmen`
-          : `${gws.length} offene Giveaways – jetzt ansehen` }),
-        h('span', { class: 'gw-banner-go', text: 'Ansehen →' })),
+          ? tr`Giveaway bei ${nameOf(gws[0].channel)} – mit ${gws[0].entry} teilnehmen`
+          : tr`${gws.length} offene Giveaways – jetzt ansehen` }),
+        h('span', { class: 'gw-banner-go', text: tr('Ansehen →') })),
     );
   }
 
   if (!all.length) {
     parts.push(
       h('div', { class: 'empty' },
-        h('h1', { text: 'Willkommen bei Kanalwache' }),
-        h('p', { text: 'Leg links deinen eigenen Kanal fest und füge deine Lieblingskanäle hinzu. Sobald einer live geht, bekommst du Bescheid – und mit dem Augen-Symbol schaust du automatisch zu.' }),
+        h('h1', { text: tr('Willkommen bei Kanalwache') }),
+        h('p', { text: tr('Leg links deinen eigenen Kanal fest und füge deine Lieblingskanäle hinzu. Sobald einer live geht, bekommst du Bescheid – und mit dem Augen-Symbol schaust du automatisch zu.') }),
         state.auth.loggedIn
-          ? h('button', { class: 'btn primary', type: 'button', text: 'Gefolgte Kanäle übernehmen', onclick: openFollowsDialog })
+          ? h('button', { class: 'btn primary', type: 'button', text: tr('Gefolgte Kanäle übernehmen'), onclick: openFollowsDialog })
           : null),
     );
   } else {
-    parts.push(h('h1', { class: 'home-title', text: live.length ? 'Gerade live' : 'Gerade ist niemand live' }));
+    parts.push(h('h1', { class: 'home-title', text: live.length ? tr('Gerade live') : tr('Gerade ist niemand live') }));
     if (live.length) {
       const grid = h('div', { class: 'live-grid' });
       for (const c of live) {
@@ -2697,17 +2706,17 @@ function renderHome(): void {
             thumb,
             h('span', { class: 'badge-live', text: 'LIVE' }),
             hasOpenGiveaway(c.login) ? h('span', { class: 'badge-gift', text: '🎁 Giveaway' }) : null,
-            h('span', { class: 'badge-viewers', text: `${fmtViewers(s.viewers)} Zuschauer` }),
+            h('span', { class: 'badge-viewers', text: tr`${fmtViewers(s.viewers)} Zuschauer` }),
             s.startedAt ? h('span', { class: 'badge-uptime', text: fmtUptime(s.startedAt) }) : null),
           h('div', { class: 'card-body' },
             avatar(c),
             h('div', { class: 'card-text' },
-              h('span', { class: 'card-title', text: s.title || 'Ohne Titel' }),
+              h('span', { class: 'card-title', text: s.title || tr('Ohne Titel') }),
               h('span', { class: 'card-meta', text: [displayName(c), s.game].filter(Boolean).join(' · ') })),
             isMod(c.login) || isBroadcaster(c.login)
               ? h('button', {
                   class: 'card-mod', type: 'button',
-                  title: isBroadcaster(c.login) ? 'Stream-Manager öffnen' : 'Mod-Ansicht öffnen',
+                  title: isBroadcaster(c.login) ? tr('Stream-Manager öffnen') : tr('Mod-Ansicht öffnen'),
                   onclick: (e: MouseEvent) => {
                     e.stopPropagation();
                     openStream(c.login, { auto: false, muted: false, focus: true, mode: isBroadcaster(c.login) ? 'manager' : 'mod' });
@@ -2722,7 +2731,7 @@ function renderHome(): void {
       }
       parts.push(grid);
     } else {
-      parts.push(h('p', { class: 'muted', text: 'Kanalwache prüft im Hintergrund weiter und meldet sich, sobald jemand startet.' }));
+      parts.push(h('p', { class: 'muted', text: tr('Kanalwache prüft im Hintergrund weiter und meldet sich, sobald jemand startet.') }));
     }
 
     if (offline.length) {
@@ -2730,12 +2739,12 @@ function renderHome(): void {
       const list = h('div', { class: 'offline-list' });
       const LIMIT = 30;
       for (const c of showAllOffline ? offline : offline.slice(0, LIMIT)) {
-        const chip = h('button', { class: 'offline-chip', type: 'button', title: `${displayName(c)} öffnen` }, avatar(c, 'sm'), h('span', { text: displayName(c) }));
+        const chip = h('button', { class: 'offline-chip', type: 'button', title: tr`${displayName(c)} öffnen` }, avatar(c, 'sm'), h('span', { text: displayName(c) }));
         chip.addEventListener('click', () => openStream(c.login, { auto: false, muted: false, focus: true }));
         list.append(chip);
       }
       if (offline.length > LIMIT) {
-        list.append(h('button', { class: 'offline-chip more', type: 'button', text: showAllOffline ? 'Weniger anzeigen' : `Alle ${offline.length} anzeigen`, onclick: () => {
+        list.append(h('button', { class: 'offline-chip more', type: 'button', text: showAllOffline ? tr('Weniger anzeigen') : tr`Alle ${offline.length} anzeigen`, onclick: () => {
           showAllOffline = !showAllOffline;
           renderHome();
         } }));
@@ -2808,13 +2817,13 @@ function nameOf(login: string): string {
 
 function ago(ts: number): string {
   const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (s < 60) return 'gerade eben';
+  if (s < 60) return tr('gerade eben');
   const m = Math.round(s / 60);
-  if (m < 60) return `vor ${m} Min.`;
+  if (m < 60) return tr`vor ${m} Min.`;
   const hrs = Math.round(m / 60);
-  if (hrs < 24) return `vor ${hrs} Std.`;
+  if (hrs < 24) return tr`vor ${hrs} Std.`;
   const d = Math.round(hrs / 24);
-  return d === 1 ? 'gestern' : d < 7 ? `vor ${d} Tagen` : new Date(ts).toLocaleDateString('de-DE');
+  return d === 1 ? tr('gestern') : d < 7 ? tr`vor ${d} Tagen` : new Date(ts).toLocaleDateString(LOCALE);
 }
 
 // ---------- Twitch-Benachrichtigungen (Glocke) ----------
@@ -2847,19 +2856,19 @@ function renderNotifs(): void {
   const status = document.getElementById('np-status')!;
   const list = document.getElementById('np-items')!;
   if (!n || !state) return;
-  status.textContent = n.loading ? 'wird abgerufen …' : n.at ? `aktualisiert ${ago(n.at)}` : '';
+  status.textContent = n.loading ? tr('wird abgerufen …') : n.at ? tr`aktualisiert ${ago(n.at)}` : '';
   if (!notifOpen) return;
   if (!state.auth.loggedIn) {
-    list.replaceChildren(h('p', { class: 'tl-empty muted', text: 'Melde dich bei Twitch an, um deine Benachrichtigungen zu sehen.' }));
+    list.replaceChildren(h('p', { class: 'tl-empty muted', text: tr('Melde dich bei Twitch an, um deine Benachrichtigungen zu sehen.') }));
     return;
   }
   if (!state.settings.twitchNotifs) {
-    list.replaceChildren(h('p', { class: 'tl-empty muted', text: 'Abruf ist in den Einstellungen ausgeschaltet.' }));
+    list.replaceChildren(h('p', { class: 'tl-empty muted', text: tr('Abruf ist in den Einstellungen ausgeschaltet.') }));
     return;
   }
   const rows: Child[] = [];
-  if (n.error) rows.push(h('p', { class: 'np-error', text: `${n.error} Über „Auf twitch.tv“ siehst du sie trotzdem.` }));
-  if (!n.list.length && !n.error) rows.push(h('p', { class: 'tl-empty muted', text: n.loading ? 'Wird abgerufen …' : 'Keine Benachrichtigungen.' }));
+  if (n.error) rows.push(h('p', { class: 'np-error', text: tr`${n.error} Über „Auf twitch.tv“ siehst du sie trotzdem.` }));
+  if (!n.list.length && !n.error) rows.push(h('p', { class: 'tl-empty muted', text: n.loading ? tr('Wird abgerufen …') : tr('Keine Benachrichtigungen.') }));
   for (const x of n.list) {
     const isNew = !x.read && x.at != null && x.at > notifSeenBefore;
     const pic = x.thumbnail ?? (x.login ? channelByLogin(x.login)?.status?.avatar ?? null : null);
@@ -2867,14 +2876,14 @@ function renderNotifs(): void {
     if (thumb instanceof HTMLImageElement) thumb.addEventListener('error', () => thumb.replaceWith(h('span', { class: 'np-thumb np-thumb-empty' }, icon('bell'))));
     rows.push(h('div', {
       class: `np-row${isNew ? ' is-new' : ''}${x.url || x.login ? ' clickable' : ''}`,
-      title: x.login ? `${x.login} in Kanalwache öffnen` : x.url ?? '',
+      title: x.login ? tr`${x.login} in Kanalwache öffnen` : x.url ?? '',
       onclick: () => { if (x.url || x.login) { void api.notifsOpen(x.id); toggleNotifs(false); } },
     },
       thumb,
       h('div', { class: 'np-text' },
         h('span', { class: 'np-body', text: x.text }),
         x.at ? h('span', { class: 'np-time muted', text: ago(x.at) }) : null),
-      isNew ? h('span', { class: 'np-dot', title: 'Neu' }) : null));
+      isNew ? h('span', { class: 'np-dot', title: tr('Neu') }) : null));
   }
   list.replaceChildren(...rows.filter((r): r is Node | string => !!r));
 }
@@ -2898,11 +2907,11 @@ function setupNotifs(): void {
 const entryEdits = new Map<string, string>();
 
 const STATE_LABEL: Record<Giveaway['state'], string> = {
-  open: 'Offen',
-  sending: 'Wird gesendet …',
-  joined: 'Du nimmst teil',
-  failed: 'Nicht geklappt',
-  ended: 'Beendet',
+  open: tr('Offen'),
+  sending: tr('Wird gesendet …'),
+  joined: tr('Du nimmst teil'),
+  failed: tr('Nicht geklappt'),
+  ended: tr('Beendet'),
 };
 
 function giveawayCard(g: Giveaway): HTMLElement {
@@ -2914,20 +2923,20 @@ function giveawayCard(g: Giveaway): HTMLElement {
     spellcheck: 'false',
     'data-gw': g.id,
     disabled: !canJoin,
-    title: 'Diese Nachricht wird in den Chat geschrieben',
+    title: tr('Diese Nachricht wird in den Chat geschrieben'),
   }) as HTMLInputElement;
   input.addEventListener('input', () => entryEdits.set(g.id, input.value));
 
   const join = async () => {
     const r = await api.joinGiveaway(g.id, input.value);
-    if (!r.ok) toast(r.error ?? 'Teilnahme ging nicht.');
+    if (!r.ok) toast(r.error ?? tr('Teilnahme ging nicht.'));
     else entryEdits.delete(g.id);
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && canJoin) void join(); });
 
   const how = g.source === 'announcement'
-    ? `Angekündigt von ${g.sourceName ?? 'Moderation'}`
-    : `Erkannt, weil viele ${g.entry} schreiben`;
+    ? tr`Angekündigt von ${g.sourceName ?? tr('Moderation')}`
+    : tr`Erkannt, weil viele ${g.entry} schreiben`;
 
   return h('article', { class: `gw-card state-${g.state}${g.won ? ' won' : ''}` },
     h('header', { class: 'gw-head' },
@@ -2935,23 +2944,23 @@ function giveawayCard(g: Giveaway): HTMLElement {
       h('div', { class: 'gw-title' },
         h('strong', { text: nameOf(g.channel) }),
         h('span', { class: 'muted', text: `${how} · ${ago(g.detectedAt)}` })),
-      h('span', { class: `gw-state ${g.won ? 'won' : g.state}`, text: g.won ? '🏆 Gewonnen!' : g.state === 'ended' && g.winners.length ? 'Ausgelost' : STATE_LABEL[g.state] })),
+      h('span', { class: `gw-state ${g.won ? 'won' : g.state}`, text: g.won ? tr('🏆 Gewonnen!') : g.state === 'ended' && g.winners.length ? tr('Ausgelost') : STATE_LABEL[g.state] })),
     g.message ? h('blockquote', { class: 'gw-msg', text: g.message }) : null,
-    g.won ? h('p', { class: 'gw-won', text: 'Dein Name wurde als Gewinner genannt. Schau schnell in den Chat – oft musst du dich innerhalb kurzer Zeit melden.' }) : null,
+    g.won ? h('p', { class: 'gw-won', text: tr('Dein Name wurde als Gewinner genannt. Schau schnell in den Chat – oft musst du dich innerhalb kurzer Zeit melden.') }) : null,
     g.winners.length
       ? h('div', { class: `gw-winners${g.won ? ' me' : ''}` },
           h('div', { class: 'gw-winners-head' },
             icon('trophy'),
-            h('span', { class: 'gw-winners-label', text: 'Gewinner' }),
+            h('span', { class: 'gw-winners-label', text: tr('Gewinner') }),
             h('span', { class: 'gw-winners-names' },
               ...g.winners.map((w) => h('span', { class: `gw-winner${state?.auth.user && w.toLowerCase() === state.auth.user.toLowerCase() ? ' is-me' : ''}`, text: w })))),
           g.winnerMessage
-            ? h('p', { class: 'gw-winner-msg', title: g.winnerAt ? new Date(g.winnerAt).toLocaleTimeString('de-DE') : '' },
+            ? h('p', { class: 'gw-winner-msg', title: g.winnerAt ? new Date(g.winnerAt).toLocaleTimeString(LOCALE) : '' },
                 h('span', { class: 'muted', text: `${g.winnerBy ?? 'Chat'}: ` }), g.winnerMessage)
             : null,
-          g.joined && !g.won ? h('p', { class: 'muted gw-winner-note', text: 'Du warst dabei – diesmal hat es nicht geklappt.' }) : null)
+          g.joined && !g.won ? h('p', { class: 'muted gw-winner-note', text: tr('Du warst dabei – diesmal hat es nicht geklappt.') }) : null)
       : g.state === 'ended' && !g.won
-        ? h('p', { class: 'muted gw-no-winner', text: g.joined ? 'Beendet – du warst dabei. Gewinner wurde (noch) nicht im Chat genannt.' : 'Beendet – Gewinner wurde (noch) nicht im Chat genannt.' })
+        ? h('p', { class: 'muted gw-no-winner', text: g.joined ? tr('Beendet – du warst dabei. Gewinner wurde (noch) nicht im Chat genannt.') : tr('Beendet – Gewinner wurde (noch) nicht im Chat genannt.') })
         : null,
     g.error ? h('p', { class: 'gw-error', text: g.error }) : null,
     h('div', { class: 'gw-actions' },
@@ -2959,16 +2968,16 @@ function giveawayCard(g: Giveaway): HTMLElement {
       g.state === 'open' || g.state === 'failed' || g.state === 'sending'
         ? h('button', {
             class: 'btn primary', type: 'button', disabled: !canJoin,
-            text: g.state === 'sending' ? 'Wird gesendet …' : g.state === 'failed' ? 'Nochmal' : 'Teilnehmen',
-            title: state?.auth.loggedIn ? 'Befehl jetzt mit deinem Account in den Chat schreiben' : 'Dafür bei Twitch anmelden',
+            text: g.state === 'sending' ? tr('Wird gesendet …') : g.state === 'failed' ? tr('Nochmal') : tr('Teilnehmen'),
+            title: state?.auth.loggedIn ? tr('Befehl jetzt mit deinem Account in den Chat schreiben') : tr('Dafür bei Twitch anmelden'),
             onclick: join,
           })
         : null,
       g.state === 'joined' ? h('span', { class: 'gw-sent', text: `✓ ${g.entry} gesendet` }) : null,
-      h('button', { class: 'btn', type: 'button', text: 'Zum Stream', onclick: () => openStream(g.channel, { auto: false, muted: false, focus: true }) }),
-      iconButton('close', 'Ausblenden', () => void api.dismissGiveaway(g.id)),
+      h('button', { class: 'btn', type: 'button', text: tr('Zum Stream'), onclick: () => openStream(g.channel, { auto: false, muted: false, focus: true }) }),
+      iconButton('close', tr('Ausblenden'), () => void api.dismissGiveaway(g.id)),
     ),
-    g.participants ? h('p', { class: 'gw-foot muted', text: `${g.participants} ${g.participants === 1 ? 'Person hat' : 'Leute haben'} ${g.entry} geschrieben, seit Kanalwache mitliest` }) : null,
+    g.participants ? h('p', { class: 'gw-foot muted', text: tr`${g.participants} ${g.participants === 1 ? tr('Person hat') : tr('Leute haben')} ${g.entry} geschrieben, seit Kanalwache mitliest` }) : null,
   );
 }
 
@@ -2984,36 +2993,36 @@ function renderGiveaways(): void {
   const ended = state.giveaways.filter((g) => g.state === 'ended' && !g.won);
   const parts: Child[] = [
     h('h1', { class: 'home-title', text: 'Giveaways' }),
-    h('p', { class: 'muted lead', text: 'Kanalwache liest den Chat deiner Lieblingskanäle mit, solange sie live sind, und zeigt hier laufende Giveaways. Teilnehmen tust du selbst – mit einem Klick, unter deinem Account.' }),
-    h('button', { class: 'btn small rules-open', type: 'button', onclick: openRulesDialog }, icon('edit'), h('span', { text: 'Erkennungswörter bearbeiten' })),
+    h('p', { class: 'muted lead', text: tr('Kanalwache liest den Chat deiner Lieblingskanäle mit, solange sie live sind, und zeigt hier laufende Giveaways. Teilnehmen tust du selbst – mit einem Klick, unter deinem Account.') }),
+    h('button', { class: 'btn small rules-open', type: 'button', onclick: openRulesDialog }, icon('edit'), h('span', { text: tr('Erkennungswörter bearbeiten') })),
   ];
 
   if (!state.settings.giveawayHelper) {
     parts.push(h('div', { class: 'notice' },
-      h('div', {}, h('strong', { text: 'Giveaway-Helfer ist aus' }), h('p', { text: 'Schalte ihn in den Einstellungen ein, damit Giveaways erkannt werden.' })),
-      h('button', { class: 'btn primary', type: 'button', text: 'Einschalten', onclick: () => void api.updateSettings({ giveawayHelper: true }) })));
+      h('div', {}, h('strong', { text: tr('Giveaway-Helfer ist aus') }), h('p', { text: tr('Schalte ihn in den Einstellungen ein, damit Giveaways erkannt werden.') })),
+      h('button', { class: 'btn primary', type: 'button', text: tr('Einschalten'), onclick: () => void api.updateSettings({ giveawayHelper: true }) })));
   } else {
     const live = state.favorites.filter((f) => f.status?.live).length;
     const status = !state.auth.loggedIn
-      ? { cls: 'warn', text: 'Nicht bei Twitch angemeldet – Giveaways werden erkannt, aber Teilnehmen geht erst nach der Anmeldung.' }
+      ? { cls: 'warn', text: tr('Nicht bei Twitch angemeldet – Giveaways werden erkannt, aber Teilnehmen geht erst nach der Anmeldung.') }
       : state.chat.authProblem
-        ? { cls: 'warn', text: 'Twitch nimmt den Login für den Chat nicht an. In den Einstellungen ab- und wieder anmelden.' }
+        ? { cls: 'warn', text: tr('Twitch nimmt den Login für den Chat nicht an. In den Einstellungen ab- und wieder anmelden.') }
         : !live
-          ? { cls: 'idle', text: 'Gerade ist keiner deiner Lieblingskanäle live – sobald einer startet, liest Kanalwache mit.' }
+          ? { cls: 'idle', text: tr('Gerade ist keiner deiner Lieblingskanäle live – sobald einer startet, liest Kanalwache mit.') }
           : state.chat.connected
-            ? { cls: 'ok', text: `Liest den Chat von ${live} Live-${live === 1 ? 'Kanal' : 'Kanälen'} mit.` }
-            : { cls: 'idle', text: 'Verbinde mit dem Twitch-Chat …' };
+            ? { cls: 'ok', text: tr`Liest den Chat von ${live} Live-${live === 1 ? tr('Kanal') : tr('Kanälen')} mit.` }
+            : { cls: 'idle', text: tr('Verbinde mit dem Twitch-Chat …') };
     parts.push(h('div', { class: `gw-status ${status.cls}` }, h('span', { class: 'gw-status-dot' }), h('span', { text: status.text })));
   }
 
   if (active.length) {
     parts.push(h('div', { class: 'gw-list' }, ...active.map(giveawayCard)));
   } else if (state.settings.giveawayHelper) {
-    parts.push(h('div', { class: 'gw-empty' }, icon('gift'), h('p', { text: 'Gerade läuft kein Giveaway. Sobald eins startet, bekommst du Bescheid.' })));
+    parts.push(h('div', { class: 'gw-empty' }, icon('gift'), h('p', { text: tr('Gerade läuft kein Giveaway. Sobald eins startet, bekommst du Bescheid.') })));
   }
 
   if (ended.length) {
-    parts.push(h('h2', { class: 'home-sub', text: 'Vorbei' }));
+    parts.push(h('h2', { class: 'home-sub', text: tr('Vorbei') }));
     parts.push(h('div', { class: 'gw-list compact' }, ...ended.map(giveawayCard)));
   }
 
@@ -3051,11 +3060,11 @@ function renderFollows(): void {
   const btn = document.getElementById('follows-import') as HTMLButtonElement;
   const count = document.getElementById('follows-count')!;
   if (followsLoading) {
-    list.replaceChildren(h('p', { class: 'muted follows-msg', text: 'Lade die Kanäle, denen du folgst …' }));
+    list.replaceChildren(h('p', { class: 'muted follows-msg', text: tr('Lade die Kanäle, denen du folgst …') }));
   } else if (followsError) {
     list.replaceChildren(h('p', { class: 'gw-error follows-msg', text: followsError }));
   } else if (!follows.length) {
-    list.replaceChildren(h('p', { class: 'muted follows-msg', text: 'Du folgst noch keinem Kanal.' }));
+    list.replaceChildren(h('p', { class: 'muted follows-msg', text: tr('Du folgst noch keinem Kanal.') }));
   } else {
     const vis = visibleFollows();
     list.replaceChildren(...vis.map((f) => {
@@ -3065,14 +3074,14 @@ function renderFollows(): void {
         if (cb.checked) followPick.add(f.login); else followPick.delete(f.login);
         updateFollowCount();
       });
-      return h('label', { class: `follow-item${already ? ' already' : ''}`, title: already ? 'Schon in deiner Liste' : f.displayName },
+      return h('label', { class: `follow-item${already ? ' already' : ''}`, title: already ? tr('Schon in deiner Liste') : f.displayName },
         cb,
         f.avatar ? h('img', { class: 'avatar sm', src: f.avatar, alt: '' }) : h('span', { class: 'avatar sm placeholder', text: f.login[0].toUpperCase() }),
         h('span', { class: 'follow-name', text: f.displayName }),
-        f.live ? h('span', { class: 'live-dot', title: 'Gerade live' }) : null,
-        already ? h('span', { class: 'muted follow-tag', text: 'drin' }) : null);
+        f.live ? h('span', { class: 'live-dot', title: tr('Gerade live') }) : null,
+        already ? h('span', { class: 'muted follow-tag', text: tr('drin') }) : null);
     }));
-    if (!vis.length) list.append(h('p', { class: 'muted follows-msg', text: 'Kein Kanal passt zur Suche.' }));
+    if (!vis.length) list.append(h('p', { class: 'muted follows-msg', text: tr('Kein Kanal passt zur Suche.') }));
   }
   btn.disabled = followsLoading || !!followsError;
   updateFollowCount();
@@ -3083,9 +3092,9 @@ function updateFollowCount(): void {
   const btn = document.getElementById('follows-import') as HTMLButtonElement;
   const sync = (document.getElementById('follows-sync') as HTMLInputElement).checked;
   document.getElementById('follows-count')!.textContent = follows.length
-    ? `${n} von ${follows.filter((f) => !inMyList(f.login)).length} neuen ausgewählt`
+    ? tr`${n} von ${follows.filter((f) => !inMyList(f.login)).length} neuen ausgewählt`
     : '';
-  btn.textContent = n ? `${n} übernehmen` : sync ? 'Nur Abgleich speichern' : 'Übernehmen';
+  btn.textContent = n ? tr`${n} übernehmen` : sync ? tr('Nur Abgleich speichern') : tr('Übernehmen');
   btn.disabled = followsLoading || !!followsError || (!n && !sync);
 }
 
@@ -3096,7 +3105,7 @@ async function loadFollowList(force: boolean): Promise<void> {
   const r = await api.getFollows(force);
   followsLoading = false;
   if (!r.ok) {
-    followsError = r.error ?? 'Laden ging nicht.';
+    followsError = r.error ?? tr('Laden ging nicht.');
     follows = [];
   } else {
     // Live zuerst, dann alphabetisch
@@ -3109,7 +3118,7 @@ async function loadFollowList(force: boolean): Promise<void> {
 
 function openFollowsDialog(): void {
   if (!state?.auth.loggedIn) {
-    toast('Melde dich zuerst bei Twitch an.');
+    toast(tr('Melde dich zuerst bei Twitch an.'));
     return;
   }
   (document.getElementById('settings') as HTMLDialogElement).close();
@@ -3146,12 +3155,12 @@ function setupFollowsDialog(): void {
       sync: (document.getElementById('follows-sync') as HTMLInputElement).checked,
     });
     if (!r.ok) {
-      toast(r.error ?? 'Übernehmen ging nicht.');
+      toast(r.error ?? tr('Übernehmen ging nicht.'));
       btn.disabled = false;
       return;
     }
     (document.getElementById('follows') as HTMLDialogElement).close();
-    toast(r.added ? `${r.added} ${r.added === 1 ? 'Kanal' : 'Kanäle'} übernommen.` : 'Gespeichert.');
+    toast(r.added ? tr`${r.added} ${r.added === 1 ? tr('Kanal') : tr('Kanäle')} übernommen.` : tr('Gespeichert.'));
   });
 }
 
@@ -3234,12 +3243,12 @@ function renderDropsBar(): void {
   const st = document.getElementById('drops-status');
   if (!st) return;
   st.textContent = !dropsEnabled()
-    ? (state?.auth.loggedIn ? 'Prüfung ist in den Einstellungen ausgeschaltet.' : 'Bitte bei Twitch anmelden.')
+    ? (state?.auth.loggedIn ? tr('Prüfung ist in den Einstellungen ausgeschaltet.') : tr('Bitte bei Twitch anmelden.'))
     : drops.loggedOut
-      ? 'Nicht angemeldet – Seite neu laden.'
+      ? tr('Nicht angemeldet – Seite neu laden.')
       : drops.ready
-        ? `${drops.ready} bereit zum Abholen: ${drops.names.join(', ')}`
-        : drops.checkedAt ? `Nichts abzuholen · geprüft ${ago(drops.checkedAt)}` : 'Inventar wird geladen …';
+        ? tr`${drops.ready} bereit zum Abholen: ${drops.names.join(', ')}`
+        : drops.checkedAt ? tr`Nichts abzuholen · geprüft ${ago(drops.checkedAt)}` : tr('Inventar wird geladen …');
 }
 
 let dropsScanning = false;
@@ -3261,8 +3270,8 @@ async function scanDrops(): Promise<void> {
     drops.loggedOut = r.loggedOut;
     if (r.clicked) {
       const list = r.names.join(', ');
-      toast(`Drop abgeholt: ${list}`);
-      void api.dropsNotify('Drop abgeholt', list);
+      toast(tr`Drop abgeholt: ${list}`);
+      void api.dropsNotify(tr('Drop abgeholt'), list);
       drops.ready = 0;
       drops.names = [];
       for (const n of r.names) dropsAnnounced.delete(n);
@@ -3275,8 +3284,8 @@ async function scanDrops(): Promise<void> {
       for (const n of fresh) dropsAnnounced.add(n);
       for (const n of [...dropsAnnounced]) if (!r.names.includes(n)) dropsAnnounced.delete(n);
       if (fresh.length) {
-        toast(`Drop bereit: ${fresh.join(', ')}`, { label: 'Anzeigen', run: () => activate('drops') });
-        void api.dropsNotify('Drop bereit zum Abholen', fresh.join(', '));
+        toast(tr`Drop bereit: ${fresh.join(', ')}`, { label: tr('Anzeigen'), run: () => activate('drops') });
+        void api.dropsNotify(tr('Drop bereit zum Abholen'), fresh.join(', '));
       }
     }
   } catch {
@@ -3292,22 +3301,22 @@ async function scanDrops(): Promise<void> {
 /** Fertige Drops jetzt abholen (Klick in der Abhol-Leiste eines Streams) */
 async function claimDropsNow(): Promise<void> {
   if (!dropsWv || !dropsReady) {
-    toast('Drop-Inventar lädt noch – gleich nochmal versuchen.');
+    toast(tr('Drop-Inventar lädt noch – gleich nochmal versuchen.'));
     return;
   }
   try {
     const r = (await dropsWv.executeJavaScript(dropsScanJs(true))) as { clicked: number; names: string[] } | null;
     if (r?.clicked) {
-      toast(`Drop abgeholt: ${r.names.join(', ')}`);
+      toast(tr`Drop abgeholt: ${r.names.join(', ')}`);
       drops.ready = 0;
       drops.names = [];
       setTimeout(() => void scanDrops(), 5000);
     } else {
-      toast('Kein Drop mehr abzuholen.');
+      toast(tr('Kein Drop mehr abzuholen.'));
       void scanDrops();
     }
   } catch {
-    toast('Drop konnte nicht abgeholt werden.');
+    toast(tr('Drop konnte nicht abgeholt werden.'));
   }
   renderDropsBar();
   renderTabBar();
@@ -3418,12 +3427,12 @@ async function claimBonusNow(t: Tab): Promise<void> {
     const r = (await target.executeJavaScript(claimJs(true))) as { claimed: boolean; balance: string | null } | null;
     if (r?.claimed) {
       t.claims++;
-      toast(`Bonus bei ${tabLabel(t)} abgeholt.`);
+      toast(tr`Bonus bei ${tabLabel(t)} abgeholt.`);
     } else {
-      toast('Kein Bonus mehr da – vielleicht schon abgeholt.');
+      toast(tr('Kein Bonus mehr da – vielleicht schon abgeholt.'));
     }
   } catch {
-    toast('Bonus konnte nicht abgeholt werden – Chat lädt gerade.');
+    toast(tr('Bonus konnte nicht abgeholt werden – Chat lädt gerade.'));
   }
   t.bonusReady = false;
   renderClaimbars();
@@ -3444,11 +3453,11 @@ function renderClaimbar(t: Tab): void {
       const sending = g.state === 'sending';
       items.push(h('button', {
         type: 'button', class: `cb-btn cb-gw${g.channel === t.login ? '' : ' cb-other'}${g.state === 'failed' ? ' failed' : ''}`, disabled: sending,
-        title: `Giveaway bei ${name}: schreibt „${g.entry}“ in den Chat${g.message ? `\n${g.message}` : ''}${g.state === 'failed' && g.error ? `\nLetzter Versuch: ${g.error}` : ''}`,
+        title: tr`Giveaway bei ${name}: schreibt „${g.entry}“ in den Chat${g.message ? `\n${g.message}` : ''}${g.state === 'failed' && g.error ? tr`\nLetzter Versuch: ${g.error}` : ''}`,
         onclick: async () => {
           const r = await api.joinGiveaway(g.id, g.entry);
-          if (!r.ok) toast(r.error ?? 'Teilnahme ging nicht.');
-          else toast(`Du nimmst am Giveaway bei ${name} teil.`);
+          if (!r.ok) toast(r.error ?? tr('Teilnahme ging nicht.'));
+          else toast(tr`Du nimmst am Giveaway bei ${name} teil.`);
         },
       }, icon('gift'), h('span', { class: 'cb-label', text: sending ? `Giveaway: ${name} …` : `Giveaway: ${name} · ${g.entry}` })));
     }
@@ -3460,14 +3469,14 @@ function renderClaimbar(t: Tab): void {
     const name = tabLabel(x);
     items.push(h('button', {
       type: 'button', class: `cb-btn cb-bonus${x === t ? '' : ' cb-other'}`,
-      title: x === t ? `Kanalpunkte-Bonus bei ${name} abholen` : `Kanalpunkte-Bonus bei ${name} abholen (Stream läuft in einem anderen Tab)`,
+      title: x === t ? tr`Kanalpunkte-Bonus bei ${name} abholen` : tr`Kanalpunkte-Bonus bei ${name} abholen (Stream läuft in einem anderen Tab)`,
       onclick: () => void claimBonusNow(x),
     }, icon('gift'), h('span', { class: 'cb-label', text: `Bonus: ${name}` })));
   }
   if (drops.ready && !state?.settings.autoClaimDrops) {
     const names = drops.names.join(', ');
-    items.push(h('button', { type: 'button', class: 'cb-btn cb-drop', title: `Fertige Drops abholen: ${names}`, onclick: () => void claimDropsNow() },
-      icon('trophy'), h('span', { class: 'cb-label', text: drops.ready === 1 ? `Drop abholen: ${names}` : `${drops.ready} Drops abholen` })));
+    items.push(h('button', { type: 'button', class: 'cb-btn cb-drop', title: tr`Fertige Drops abholen: ${names}`, onclick: () => void claimDropsNow() },
+      icon('trophy'), h('span', { class: 'cb-label', text: drops.ready === 1 ? tr`Drop abholen: ${names}` : tr`${drops.ready} Drops abholen` })));
   }
   const key = JSON.stringify([gws.map((g) => [g.id, g.state, g.entry]), ready.map((x) => x.id), drops.ready, drops.names, !!state?.settings.autoClaimDrops]);
   if (bar.dataset.key === key) return;
@@ -3515,9 +3524,9 @@ function pickRecordingFormat(): { mime: string; ext: 'mp4' | 'webm' } {
 }
 
 function fmtBytes(n: number): string {
-  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 2 })} GB`;
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} GB`;
   const mb = n / 1024 ** 2;
-  return `${mb < 100 ? mb.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(mb).toLocaleString('de-DE')} MB`;
+  return `${mb < 100 ? mb.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : Math.round(mb).toLocaleString(LOCALE)} MB`;
 }
 
 function fmtClock(ms: number): string {
@@ -3529,17 +3538,17 @@ function fmtClock(ms: number): string {
 }
 
 function recLabel(r: Recording): string {
-  return r.stopping ? 'Speichert …' : `${fmtClock(Date.now() - r.started)} · ${fmtBytes(r.bytes)}`;
+  return r.stopping ? tr('Speichert …') : `${fmtClock(Date.now() - r.started)} · ${fmtBytes(r.bytes)}`;
 }
 
 async function startRecording(t: Tab): Promise<void> {
   if (t.rec || t.recStarting || !t.login) return;
   if (!canRecord(t)) {
-    toast('Aufnehmen geht nur in Kanälen, in denen du Mod bist (Zuschauer-Ansicht).');
+    toast(tr('Aufnehmen geht nur in Kanälen, in denen du Mod bist (Zuschauer-Ansicht).'));
     return;
   }
   if (!t.ready) {
-    toast('Der Player lädt noch – gleich nochmal versuchen.');
+    toast(tr('Der Player lädt noch – gleich nochmal versuchen.'));
     return;
   }
   t.recStarting = true;
@@ -3554,7 +3563,7 @@ async function startRecording(t: Tab): Promise<void> {
     } as unknown as MediaStreamConstraints);
     const { mime, ext } = pickRecordingFormat();
     const started = await api.recStart(t.login, ext);
-    if (!started.ok || !started.id || !started.file) throw new Error(started.error ?? 'Aufnahme konnte nicht starten.');
+    if (!started.ok || !started.id || !started.file) throw new Error(started.error ?? tr('Aufnahme konnte nicht starten.'));
     const recorder = new MediaRecorder(stream, {
       mimeType: mime,
       videoBitsPerSecond: QUALITY_BPS[state?.settings.recordQuality ?? 'high'],
@@ -3569,16 +3578,16 @@ async function startRecording(t: Tab): Promise<void> {
       }).catch(() => {});
     };
     recorder.onerror = () => {
-      void stopRecording(t, 'Die Aufnahme wurde wegen eines Fehlers beendet.');
+      void stopRecording(t, tr('Die Aufnahme wurde wegen eines Fehlers beendet.'));
     };
     stream.getVideoTracks()[0]?.addEventListener('ended', () => void stopRecording(t));
     recorder.start(2000);
     t.rec = rec;
     t.view.classList.add('recording');
-    toast(`Aufnahme von ${tabLabel(t)} läuft.`);
+    toast(tr`Aufnahme von ${tabLabel(t)} läuft.`);
   } catch (err) {
     stream?.getTracks().forEach((x) => x.stop());
-    toast(`Aufnahme ging nicht: ${err instanceof Error ? err.message : err}`);
+    toast(tr`Aufnahme ging nicht: ${err instanceof Error ? err.message : err}`);
   } finally {
     t.recStarting = false;
     renderTabBar();
@@ -3600,12 +3609,12 @@ function stopRecording(t: Tab, note?: string): Promise<void> {
       renderTabBar();
       if (res && res.bytes > 0) {
         const name = res.file.split(/[\\/]/).pop()!;
-        toast(`${note ? note + ' ' : ''}Aufnahme gespeichert: ${name} (${fmtBytes(res.bytes)})${res.error ? ' – unvollständig: ' + res.error : ''}`, {
-          label: 'Im Ordner zeigen',
+        toast(tr`${note ? note + ' ' : ''}Aufnahme gespeichert: ${name} (${fmtBytes(res.bytes)})${res.error ? tr(' – unvollständig: ') + res.error : ''}`, {
+          label: tr('Im Ordner zeigen'),
           run: () => void api.recShowFile(res.file),
         });
       } else {
-        toast(note ?? 'Aufnahme beendet – es wurde nichts aufgezeichnet.');
+        toast(note ?? tr('Aufnahme beendet – es wurde nichts aufgezeichnet.'));
       }
       resolve();
     };
@@ -3632,7 +3641,7 @@ function setupRecording(): void {
     }
   }, 1000);
   api.onRecError((id, msg) => {
-    for (const t of tabs.values()) if (t.rec?.id === id) void stopRecording(t, `Schreibfehler (${msg}).`);
+    for (const t of tabs.values()) if (t.rec?.id === id) void stopRecording(t, tr`Schreibfehler (${msg}).`);
   });
   api.onStopAllRecordings(() => {
     void Promise.all([...tabs.values()].map((t) => stopRecording(t))).then(() => api.recAllStopped());
@@ -3649,12 +3658,12 @@ function setupRecording(): void {
 type ListKey = Exclude<keyof GiveawayRules, 'crowdMinUsers'>;
 
 const RULE_SECTIONS: { key: ListKey; title: string; hint: string; placeholder: string }[] = [
-  { key: 'announceWords', title: 'Giveaway-Wörter', hint: 'Schreibt Streamer, Mod oder Bot eins davon zusammen mit einem Befehl, gilt das als Giveaway-Start.', placeholder: 'z. B. verlos* oder free key' },
-  { key: 'entryCommands', title: 'Teilnahme-Befehle', hint: 'Werden in Ankündigungen bevorzugt. Schreiben viele Zuschauer einen davon, wird ein Giveaway auch ohne Ankündigung erkannt.', placeholder: 'z. B. !join' },
-  { key: 'ignoreCommands', title: 'Ignorierte Befehle', hint: 'Gelten nie als Teilnahme-Befehl, auch wenn sie in einer Ankündigung stehen.', placeholder: 'z. B. !discord' },
-  { key: 'endWords', title: 'Ende-Wörter', hint: 'Beenden ein laufendes Giveaway im Kanal.', placeholder: 'z. B. geschlossen' },
-  { key: 'winWords', title: 'Gewinner-Wörter', hint: 'Zusammen mit deinem Namen lösen sie den Gewinner-Alarm aus.', placeholder: 'z. B. gewonnen' },
-  { key: 'bots', title: 'Bots', hint: 'Diese Accounts dürfen Giveaways ankündigen wie Streamer und Mods.', placeholder: 'z. B. streamelements' },
+  { key: 'announceWords', title: tr('Giveaway-Wörter'), hint: tr('Schreibt Streamer, Mod oder Bot eins davon zusammen mit einem Befehl, gilt das als Giveaway-Start.'), placeholder: tr('z. B. verlos* oder free key') },
+  { key: 'entryCommands', title: tr('Teilnahme-Befehle'), hint: tr('Werden in Ankündigungen bevorzugt. Schreiben viele Zuschauer einen davon, wird ein Giveaway auch ohne Ankündigung erkannt.'), placeholder: tr('z. B. !join') },
+  { key: 'ignoreCommands', title: tr('Ignorierte Befehle'), hint: tr('Gelten nie als Teilnahme-Befehl, auch wenn sie in einer Ankündigung stehen.'), placeholder: tr('z. B. !discord') },
+  { key: 'endWords', title: tr('Ende-Wörter'), hint: tr('Beenden ein laufendes Giveaway im Kanal.'), placeholder: tr('z. B. geschlossen') },
+  { key: 'winWords', title: tr('Gewinner-Wörter'), hint: tr('Zusammen mit deinem Namen lösen sie den Gewinner-Alarm aus.'), placeholder: tr('z. B. gewonnen') },
+  { key: 'bots', title: 'Bots', hint: tr('Diese Accounts dürfen Giveaways ankündigen wie Streamer und Mods.'), placeholder: tr('z. B. streamelements') },
 ];
 
 let rulesFocus: ListKey | null = null;
@@ -3677,8 +3686,8 @@ function addRuleItems(key: ListKey, raw: string): void {
     const added = saved[key].length - before;
     if (added < items.length) {
       toast(items.length === 1
-        ? `„${items[0]}“ wurde nicht übernommen – schon vorhanden oder ungültig.`
-        : `${items.length - added} von ${items.length} Einträgen nicht übernommen – schon vorhanden oder ungültig.`);
+        ? tr`„${items[0]}“ wurde nicht übernommen – schon vorhanden oder ungültig.`
+        : tr`${items.length - added} von ${items.length} Einträgen nicht übernommen – schon vorhanden oder ungültig.`);
     }
   });
 }
@@ -3707,7 +3716,7 @@ function ruleSection(sec: (typeof RULE_SECTIONS)[number]): HTMLElement {
     ...list.map((item) =>
       h('span', { class: 'chip' },
         h('span', { text: item }),
-        h('button', { type: 'button', class: 'chip-x', title: `„${item}“ entfernen`, 'aria-label': `${item} entfernen`, onclick: (e: MouseEvent) => {
+        h('button', { type: 'button', class: 'chip-x', title: tr`„${item}“ entfernen`, 'aria-label': `${item} entfernen`, onclick: (e: MouseEvent) => {
           e.stopPropagation();
           void saveRules({ ...rules, [sec.key]: list.filter((x) => x !== item) }, sec.key);
         } }, '×'))),
@@ -3717,7 +3726,7 @@ function ruleSection(sec: (typeof RULE_SECTIONS)[number]): HTMLElement {
       h('h3', { text: sec.title }),
       h('span', { class: 'muted rule-count', text: `${list.length}` }),
       !isDefault
-        ? h('button', { type: 'button', class: 'link-btn', text: 'Standard', title: 'Diese Liste auf die Standardwerte zurücksetzen', onclick: () => {
+        ? h('button', { type: 'button', class: 'link-btn', text: tr('Standard'), title: tr('Diese Liste auf die Standardwerte zurücksetzen'), onclick: () => {
             void saveRules({ ...rules, [sec.key]: [...state!.defaultRules[sec.key]] }, null);
           } })
         : null),
@@ -3734,10 +3743,10 @@ function renderRulesDialog(): void {
   body.replaceChildren(
     h('div', { class: 'rule-grid' }, ...RULE_SECTIONS.map(ruleSection)),
     h('label', { class: 'row crowd-row' },
-      h('span', { text: 'Giveaway ohne Ankündigung erkennen, wenn mindestens' }),
+      h('span', { text: tr('Giveaway ohne Ankündigung erkennen, wenn mindestens') }),
       crowd,
-      h('span', { text: 'Leute innerhalb von 30 Sekunden denselben Teilnahme-Befehl schreiben' })),
-    h('p', { class: 'muted rule-hint', text: 'Groß-/Kleinschreibung egal, es zählen nur ganze Wörter. Ein * steht für beliebige weitere Buchstaben: „verlos*“ findet „verlost“, „Verlosung“, „verlosen“. Mehrere Einträge auf einmal mit Komma trennen.' }),
+      h('span', { text: tr('Leute innerhalb von 30 Sekunden denselben Teilnahme-Befehl schreiben') })),
+    h('p', { class: 'muted rule-hint', text: tr('Groß-/Kleinschreibung egal, es zählen nur ganze Wörter. Ein * steht für beliebige weitere Buchstaben: „verlos*“ findet „verlost“, „Verlosung“, „verlosen“. Mehrere Einträge auf einmal mit Komma trennen.') }),
   );
   if (rulesFocus) body.querySelector<HTMLInputElement>(`input[data-rule="${rulesFocus}"]`)?.focus();
 }
@@ -3749,7 +3758,7 @@ async function runRuleTest(): Promise<void> {
   const text = input.value.trim();
   if (!text) {
     out.className = 'test-out';
-    out.textContent = 'Füge eine Chat-Nachricht ein, um zu sehen, was Kanalwache daraus erkennt.';
+    out.textContent = tr('Füge eine Chat-Nachricht ein, um zu sehen, was Kanalwache daraus erkennt.');
     return;
   }
   const r = await api.testGiveawayMessage(text, role.value === 'privileged');
@@ -3760,34 +3769,34 @@ async function runRuleTest(): Promise<void> {
     const parts: string[] = [];
     if (r.win) {
       cls = 'win';
-      parts.push(`🏆 Gewinner-Alarm – „${r.hits.win}“ und dein Name`);
+      parts.push(tr`🏆 Gewinner-Alarm – „${r.hits.win}“ und dein Name`);
     }
     if (r.start) {
       cls = r.win ? cls : 'start';
-      parts.push(`🎁 Giveaway-Start erkannt („${r.hits.announce}“) – Teilnahme mit ${r.start}`);
+      parts.push(tr`🎁 Giveaway-Start erkannt („${r.hits.announce}“) – Teilnahme mit ${r.start}`);
     } else if (r.end) {
       cls = r.win ? cls : 'end';
-      parts.push(`⏹ Beendet ein laufendes Giveaway („${r.hits.end ?? r.hits.win}“)`);
+      parts.push(tr`⏹ Beendet ein laufendes Giveaway („${r.hits.end ?? r.hits.win}“)`);
     } else if (r.noCommand) {
       cls = 'warn';
-      parts.push(`„${r.hits.announce}“ gefunden, aber kein Befehl wie !join in der Nachricht – kein Giveaway`);
+      parts.push(tr`„${r.hits.announce}“ gefunden, aber kein Befehl wie !join in der Nachricht – kein Giveaway`);
     }
     if (r.winners.length && !r.win) {
       cls = cls === 'none' ? 'end' : cls;
-      parts.push(`🏆 Gewinner erkannt: ${r.winners.join(', ')}`);
+      parts.push(tr`🏆 Gewinner erkannt: ${r.winners.join(', ')}`);
     } else if (r.hits.win && !r.win && !r.winners.length) {
-      parts.push(`Gewinner-Wort „${r.hits.win}“ gefunden, aber kein Name – im echten Chat werden zusätzlich die Teilnehmer abgeglichen`);
+      parts.push(tr`Gewinner-Wort „${r.hits.win}“ gefunden, aber kein Name – im echten Chat werden zusätzlich die Teilnehmer abgeglichen`);
     }
-    if (!r.win && r.hits.win && !r.me) parts.push('(für den Gewinner-Alarm musst du angemeldet sein)');
-    msg = parts.join(' · ') || 'Nichts erkannt – kein Giveaway-, Ende- oder Gewinner-Wort gefunden.';
+    if (!r.win && r.hits.win && !r.me) parts.push(tr('(für den Gewinner-Alarm musst du angemeldet sein)'));
+    msg = parts.join(' · ') || tr('Nichts erkannt – kein Giveaway-, Ende- oder Gewinner-Wort gefunden.');
   } else if (r.entryCommand) {
     cls = 'start';
-    msg = `Zählt als Teilnahme-Befehl ${r.entryCommand}. Schreiben ${r.crowdMinUsers} verschiedene Leute das innerhalb von 30 s, wird ein Giveaway erkannt.`;
+    msg = tr`Zählt als Teilnahme-Befehl ${r.entryCommand}. Schreiben ${r.crowdMinUsers} verschiedene Leute das innerhalb von 30 s, wird ein Giveaway erkannt.`;
   } else if (r.ignored) {
     cls = 'end';
-    msg = 'Ignorierter Befehl – löst nichts aus.';
+    msg = tr('Ignorierter Befehl – löst nichts aus.');
   } else {
-    msg = 'Kein Teilnahme-Befehl – Nachrichten von Zuschauern zählen nur, wenn sie mit einem Teilnahme-Befehl beginnen.';
+    msg = tr('Kein Teilnahme-Befehl – Nachrichten von Zuschauern zählen nur, wenn sie mit einem Teilnahme-Befehl beginnen.');
   }
   out.className = `test-out ${cls}`;
   out.textContent = msg;
@@ -3872,6 +3881,10 @@ function setupSettings(): void {
     if (search.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
   });
   setupTranslatorSettings();
+  document.getElementById('set-lang')!.addEventListener('change', updateLanguageHint);
+  document.getElementById('btn-lang')!.addEventListener('click', async () => {
+    if (!(await api.applyLanguage())) toast(tr('Bitte zuerst die laufende Aufnahme beenden.'));
+  });
   for (const el of dialog.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-setting]')) {
     el.addEventListener('change', () => {
       const key = el.dataset.setting as keyof AppSettings;
@@ -3882,21 +3895,30 @@ function setupSettings(): void {
 }
 
 const TR_INFO: Record<string, { desc: string; url?: string; urlDesc?: string; key?: string; model?: string; modelDesc?: string }> = {
-  mymemory: { desc: 'Kostenlos und ohne Anmeldung, aber begrenzt (einige tausend Zeichen am Tag) und eher wörtlich.' },
-  deepl: { desc: 'Sehr gute Übersetzungen. „DeepL API Free“ ist kostenlos (500.000 Zeichen im Monat) – Schlüssel auf deepl.com.', key: 'Schlüssel von deepl.com (Free-Schlüssel enden auf „:fx“)' },
-  libre: { desc: 'Freie Übersetzungs-Software, z. B. selbst betrieben per Docker.', url: 'http://localhost:5000', urlDesc: 'Adresse deines LibreTranslate-Servers', key: 'Nur nötig, wenn dein Server einen verlangt' },
-  ollama: { desc: 'Läuft komplett auf deinem PC – nichts verlässt den Rechner. Ollama installieren und ein Modell laden (z. B. „ollama pull llama3.1“).', url: 'http://localhost:11434', urlDesc: 'Adresse von Ollama (Standard: http://localhost:11434)', model: 'llama3.1', modelDesc: 'Name des Modells, wie in „ollama list“' },
-  lmstudio: { desc: 'Läuft komplett auf deinem PC. In LM Studio links „Developer“ öffnen, ein Modell laden und „Start Server“ einschalten (Port 1234).', url: 'http://127.0.0.1:1234/v1', urlDesc: 'Leer lassen für den Standard (http://127.0.0.1:1234/v1)', model: 'leer = geladenes Modell', modelDesc: 'Leer lassen: nimmt das in LM Studio geladene Modell' },
-  openai: { desc: 'OpenAI oder jeder Dienst mit OpenAI-kompatibler Schnittstelle: z. B. OpenRouter, Groq, Mistral.', url: 'https://api.openai.com/v1', urlDesc: 'Basis-Adresse bis einschließlich /v1', key: 'API-Schlüssel des Dienstes (bei LM Studio leer lassen)', model: 'gpt-4o-mini', modelDesc: 'Modellname beim Dienst' },
-  anthropic: { desc: 'Claude über die Anthropic-API – Schlüssel aus der Claude Console (console.anthropic.com).', key: 'API-Schlüssel („sk-ant-…“)', model: 'claude-haiku-5-5', modelDesc: 'Modellname, z. B. claude-haiku-5-5' },
+  mymemory: { desc: tr('Kostenlos und ohne Anmeldung, aber begrenzt (einige tausend Zeichen am Tag) und eher wörtlich.') },
+  deepl: { desc: tr('Sehr gute Übersetzungen. „DeepL API Free“ ist kostenlos (500.000 Zeichen im Monat) – Schlüssel auf deepl.com.'), key: tr('Schlüssel von deepl.com (Free-Schlüssel enden auf „:fx“)') },
+  libre: { desc: tr('Freie Übersetzungs-Software, z. B. selbst betrieben per Docker.'), url: 'http://localhost:5000', urlDesc: tr('Adresse deines LibreTranslate-Servers'), key: tr('Nur nötig, wenn dein Server einen verlangt') },
+  ollama: { desc: tr('Läuft komplett auf deinem PC – nichts verlässt den Rechner. Ollama installieren und ein Modell laden (z. B. „ollama pull llama3.1“).'), url: 'http://localhost:11434', urlDesc: tr('Adresse von Ollama (Standard: http://localhost:11434)'), model: 'llama3.1', modelDesc: tr('Name des Modells, wie in „ollama list“') },
+  lmstudio: { desc: tr('Läuft komplett auf deinem PC. In LM Studio links „Developer“ öffnen, ein Modell laden und „Start Server“ einschalten (Port 1234).'), url: 'http://127.0.0.1:1234/v1', urlDesc: tr('Leer lassen für den Standard (http://127.0.0.1:1234/v1)'), model: tr('leer = geladenes Modell'), modelDesc: tr('Leer lassen: nimmt das in LM Studio geladene Modell') },
+  openai: { desc: tr('OpenAI oder jeder Dienst mit OpenAI-kompatibler Schnittstelle: z. B. OpenRouter, Groq, Mistral.'), url: 'https://api.openai.com/v1', urlDesc: tr('Basis-Adresse bis einschließlich /v1'), key: tr('API-Schlüssel des Dienstes (bei LM Studio leer lassen)'), model: 'gpt-4o-mini', modelDesc: tr('Modellname beim Dienst') },
+  anthropic: { desc: tr('Claude über die Anthropic-API – Schlüssel aus der Claude Console (console.anthropic.com).'), key: tr('API-Schlüssel („sk-ant-…“)'), model: 'claude-haiku-5-5', modelDesc: tr('Modellname, z. B. claude-haiku-5-5') },
 };
+
+/** „Anwenden“ nur zeigen, wenn die gewählte Sprache eine andere ist als die gerade angezeigte. */
+function updateLanguageHint(): void {
+  const chosen = (document.getElementById('set-lang') as HTMLSelectElement).value;
+  const effective = chosen === 'auto' ? state?.systemLanguage : chosen;
+  const same = effective === LANG;
+  document.getElementById('btn-lang')!.hidden = same;
+  document.getElementById('lang-hint')!.hidden = same;
+}
 
 function updateTranslatorSettings(): void {
   for (const sel of document.querySelectorAll<HTMLSelectElement>('#settings .tr-service')) {
     const pre = sel.dataset.pre!;
     const svc = sel.value || 'mymemory';
     const same = svc === 'same';
-    const info = same ? { desc: 'Nutzt denselben Dienst wie die Eingabe.' } as (typeof TR_INFO)[string] : TR_INFO[svc] ?? TR_INFO.mymemory;
+    const info = same ? { desc: tr('Nutzt denselben Dienst wie die Eingabe.') } as (typeof TR_INFO)[string] : TR_INFO[svc] ?? TR_INFO.mymemory;
     for (const row of document.querySelectorAll<HTMLElement>(`#settings .tr-opt[data-pre="${pre}"]`)) {
       row.classList.toggle('tr-hidden', same || !(row.dataset.for ?? '').split(' ').includes(svc));
     }
@@ -3907,7 +3929,7 @@ function updateTranslatorSettings(): void {
     (document.getElementById(`${pre}-url`) as HTMLInputElement).placeholder = info.url ?? '';
     (document.getElementById(`${pre}-model`) as HTMLInputElement).placeholder = info.model ?? '';
     const out = document.getElementById(`${pre}-test-out`)!;
-    if (!out.dataset.result) out.textContent = pre === 'tr' ? 'Übersetzt „Hallo zusammen, wie geht\'s euch heute?“ mit diesem Dienst.' : 'Übersetzt „Hello everyone, how is the run going?“ ins Deutsche mit diesem Dienst.';
+    if (!out.dataset.result) out.textContent = pre === 'tr' ? tr('Übersetzt „Hallo zusammen, wie geht\'s euch heute?“ mit diesem Dienst.') : tr('Übersetzt „Hello everyone, how is the run going?“ ins Deutsche mit diesem Dienst.');
   }
 }
 
@@ -3925,7 +3947,7 @@ function setupTranslatorSettings(): void {
       const pre = btn.dataset.pre!;
       const out = document.getElementById(`${pre}-test-out`)!;
       out.dataset.result = '1';
-      out.textContent = 'Wird übersetzt …';
+      out.textContent = tr('Wird übersetzt …');
       const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
       // Erst die gerade getippten Werte übernehmen
       const k = pre === 'tr' ? 'translate' : 'translateIn';
@@ -3933,7 +3955,7 @@ function setupTranslatorSettings(): void {
       const r = pre === 'tr'
         ? await api.translate("Hallo zusammen, wie geht's euch heute?", 'de', state?.settings.translateTo && state.settings.translateTo !== 'auto' ? state.settings.translateTo : 'en', false, 'out')
         : await api.translate('Hello everyone, how is the run going?', 'en', 'de', true, 'in');
-      out.textContent = r.ok ? `✓ ${r.service}: „${r.text}“` : `✗ ${r.error ?? 'Fehler'}`;
+      out.textContent = r.ok ? tr`✓ ${r.service}: „${r.text}“` : `✗ ${r.error ?? tr('Fehler')}`;
       out.classList.toggle('tr-ok', r.ok);
       out.classList.toggle('tr-err', !r.ok);
     });
@@ -3950,29 +3972,30 @@ function syncSettingsForm(): void {
     if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = !!v;
     else el.value = v == null ? (el instanceof HTMLSelectElement ? el.options[0]?.value ?? "" : "") : String(v);
   }
+  updateLanguageHint();
   updateTranslatorSettings();
   const acc = document.getElementById('settings-account')!;
   acc.replaceChildren(
     h('div', { class: 'st-row' },
       h('span', { class: 'st-text' },
-        h('span', { class: 'st-title', text: 'Eigener Kanal' }),
-        h('span', { class: 'st-desc', text: state.own ? displayName(state.own) : 'Noch nicht festgelegt' })),
+        h('span', { class: 'st-title', text: tr('Eigener Kanal') }),
+        h('span', { class: 'st-desc', text: state.own ? displayName(state.own) : tr('Noch nicht festgelegt') })),
       state.own
-        ? h('button', { class: 'btn small', type: 'button', text: 'Ändern', onclick: async () => {
-            const next = prompt('Neuer Kanalname (leer lassen zum Entfernen):', state!.own!.login);
+        ? h('button', { class: 'btn small', type: 'button', text: tr('Ändern'), onclick: async () => {
+            const next = prompt(tr('Neuer Kanalname (leer lassen zum Entfernen):'), state!.own!.login);
             if (next === null) return;
             const r = await api.setOwn(next.trim() || null);
-            if (!r.ok) toast(r.error ?? 'Ging nicht.');
+            if (!r.ok) toast(r.error ?? tr('Ging nicht.'));
             syncSettingsForm();
           } })
         : null),
     h('div', { class: 'st-row' },
       h('span', { class: 'st-text' },
-        h('span', { class: 'st-title', text: 'Twitch-Konto' }),
-        h('span', { class: 'st-desc', text: state.auth.loggedIn ? `Angemeldet als ${state.auth.user ?? '?'}` : 'Nicht angemeldet' })),
+        h('span', { class: 'st-title', text: tr('Twitch-Konto') }),
+        h('span', { class: 'st-desc', text: state.auth.loggedIn ? tr`Angemeldet als ${state.auth.user ?? '?'}` : tr('Nicht angemeldet') })),
       state.auth.loggedIn
-        ? h('button', { class: 'btn small danger', type: 'button', text: 'Abmelden', onclick: async () => {
-            if (!confirm('Bei Twitch abmelden? Offene Streams laufen dann ohne deinen Account weiter.')) return;
+        ? h('button', { class: 'btn small danger', type: 'button', text: tr('Abmelden'), onclick: async () => {
+            if (!confirm(tr('Bei Twitch abmelden? Offene Streams laufen dann ohne deinen Account weiter.'))) return;
             await api.logout();
             for (const t of tabs.values()) reloadTab(t);
             syncSettingsForm();
@@ -4009,7 +4032,7 @@ function applyState(next: AppState): void {
     // Gerade angemeldet: Login-Tab schließen, offene Streams mit Account neu laden.
     closeTab('login');
     for (const t of tabs.values()) reloadTab(t);
-    toast(`Angemeldet als ${next.auth.user ?? 'Twitch-Nutzer'}.`);
+    toast(tr`Angemeldet als ${next.auth.user ?? tr('Twitch-Nutzer')}.`);
   }
   renderSidebar();
   renderHome();
@@ -4061,7 +4084,7 @@ async function main(): Promise<void> {
     const t = tabs.get(`stream:${login}`);
     if (!t) return;
     const close = () => { if (t.auto && state?.settings.closeTabWhenOffline) closeTab(t.id, false, true); };
-    if (t.rec) void stopRecording(t, `${tabLabel(t)} ist offline gegangen.`).then(close);
+    if (t.rec) void stopRecording(t, tr`${tabLabel(t)} ist offline gegangen.`).then(close);
     else close();
   });
 

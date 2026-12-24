@@ -4,6 +4,8 @@
 
 Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an einem Ort. Sobald einer live geht, meldet sich Kanalwache – und öffnet den Stream auf Wunsch automatisch mit deinem Twitch-Account, sodass du ganz normal als Zuschauer zählst, chatten kannst und Kanalpunkte sammelst.
 
+> Die Oberfläche gibt es auf Deutsch und Englisch. Voreingestellt richtet sie sich nach Windows; umstellen geht unter **Einstellungen → Programm & Updates → Sprache / Language**.
+
 ## Funktionen
 
 - **Mein Kanal** und **Lieblingskanäle** in der Seitenleiste, live zuerst (nach Zuschauerzahl sortiert), mit Spiel, Zuschauern und Laufzeit
@@ -160,7 +162,7 @@ Unter jedem Stream (in der Ansicht „nur Player und Chat“) liegt eine Leiste 
 - **Abonnieren** – öffnet Twitchs Abo-Seite des Kanals in einem Fenster in Kanalwache (angemeldet): Abo abschließen, verlängern oder verschenken; bezahlt wird direkt bei Twitch. Hast du schon ein Abo, steht dort „Abonniert (Stufe …)“. Bei deinem eigenen Kanal fehlen beide Knöpfe.
 - **Lautstärkeregler** – eine gemeinsame Lautstärke für alle Streams, die gemerkt wird. Kanalwache hält sie in jedem Player gleich, auch wenn Twitch die Lautstärke nach Werbung oder beim Neuladen zurücksetzt. Bewegst du im aktiven Stream Twitchs eigenen Regler, wird das die neue gemeinsame Lautstärke; Twitchs Stumm-Knopf schaltet wie Strg+M um.
 - **Schnellnachrichten** – ein Klick schreibt die Nachricht mit deinem Account in den Chat des Kanals. Der Knopf wird kurz grün, wenn Twitch die Nachricht angenommen hat; lehnt Twitch ab (z. B. Follower-only, Slow-Mode, Timeout), steht der Grund in der Meldung.
-- **Stift** – Schnellnachrichten bearbeiten (auch unter Einstellungen → *Schnellleiste*): Beschriftung und Text, Reihenfolge, bis zu 20 Stück. Platzhalter: `{kanal}` = Name des Kanals, `{ich}` = dein Name. Befehle wie `!lurk` gehen, Twitch-Befehle mit `/` nicht.
+- **Stift** – Schnellnachrichten bearbeiten (auch unter Einstellungen → *Schnellleiste*): Beschriftung und Text, Reihenfolge, bis zu 20 Stück. Platzhalter: `{kanal}` = Name des Kanals, `{ich}` = dein Name (auf Englisch auch `{channel}` und `{me}`). Befehle wie `!lurk` gehen, Twitch-Befehle mit `/` nicht.
 
 Wird das Fenster schmaler, rutschen die Schnellnachrichten in eine zweite Zeile statt aus dem Bild; bei sehr schmalem Player zeigt der Ton-Knopf nur noch das Symbol.
 
