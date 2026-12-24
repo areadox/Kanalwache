@@ -1,5 +1,7 @@
 # Kanalwache (channel watch)
 
+[🇩🇪 Deutsch](README.md) · 🇬🇧 English
+
 Your own Twitch viewer for Windows: your channel and your favourite channels in one place. As soon as one goes live, Kanalwache lets you know – and, if you like, opens the stream automatically with your Twitch account, so that you count as a normal viewer, can chat and collect channel points.
 
 > The program's interface is currently in German. This guide gives the German labels as you see them on screen, with the English meaning in brackets.
