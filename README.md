@@ -352,6 +352,10 @@ Aufbau:
 | `src/preload.ts` | Brücke zwischen Oberfläche und Hauptprozess |
 | `src/renderer/` | Oberfläche (Seitenleiste, Übersicht, Giveaways, Erkennungswörter, Tabs mit Mod-Ansicht, Kanalpunkte, Einstellungen) |
 
+## Unterstützen
+
+Wenn dir das Programm hilft, freue ich mich über einen Kaffee: [ko-fi.com/areadox](https://ko-fi.com/areadox) – freiwillig und ohne Gegenleistung.
+
 ## Lizenz
 
 Copyright © 2026 areadox
