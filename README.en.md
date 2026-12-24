@@ -352,6 +352,10 @@ Structure:
 | `src/preload.ts` | Bridge between interface and main process |
 | `src/renderer/` | Interface (sidebar, overview, giveaways, detection words, tabs with mod view, channel points, settings) |
 
+## Support
+
+If the program helps you, I'd appreciate a coffee: [ko-fi.com/areadox](https://ko-fi.com/areadox) – voluntary, no strings attached.
+
 ## Licence
 
 Copyright © 2026 areadox
