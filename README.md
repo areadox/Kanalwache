@@ -1,5 +1,7 @@
 # Kanalwache
 
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
+
 Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an einem Ort. Sobald einer live geht, meldet sich Kanalwache – und öffnet den Stream auf Wunsch automatisch mit deinem Twitch-Account, sodass du ganz normal als Zuschauer zählst, chatten kannst und Kanalpunkte sammelst.
 
 ## Funktionen
