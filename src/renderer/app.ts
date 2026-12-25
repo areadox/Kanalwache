@@ -242,9 +242,52 @@ function chatUrl(login: string): string {
   return `https://www.twitch.tv/popout/${login}/chat?popout=&darkpopout`;
 }
 
+/**
+ * Kicks Einbett-Player (player.kick.com) bleibt in Kanalwache schwarz. Deshalb lädt der Kick-Tab die normale
+ * Kanalseite und zieht nur den Player über die ganze Fläche (KICK_PLAYER_JS) – den Chat zeigt Kanalwache daneben.
+ * Nebeneffekt: Auf der Kanalseite zählst du als angemeldeter Zuschauer.
+ */
 function kickPlayerUrl(slug: string): string {
-  return `https://player.kick.com/${slug}?autoplay=true&muted=false`;
+  return `https://kick.com/${slug}`;
 }
+
+/** Holt auf der Kick-Kanalseite den Player nach vorn: über die ganze Fläche, Rest der Seite dahinter. */
+const KICK_PLAYER_JS = `(() => {
+  if (window.__kwKick) return true;
+  window.__kwKick = true;
+  const st = document.createElement('style');
+  st.textContent = 'html,body{overflow:hidden!important;background:#000!important}'
+    + '.__kw-player{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;'
+    + 'z-index:2147483646!important;background:#000!important;margin:0!important;border-radius:0!important;aspect-ratio:auto!important;transform:none!important}'
+    + '.__kw-player .__kw-fill{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}'
+    + '.__kw-player video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important}';
+  document.documentElement.appendChild(st);
+  const pick = () => {
+    const vids = Array.from(document.querySelectorAll('video'));
+    const cur = document.querySelector('.__kw-player');
+    if (cur && vids.some((v) => cur.contains(v))) return;
+    const v = vids.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+    if (!v) return;
+    const r = v.getBoundingClientRect();
+    if (r.width < 80) return;
+    if (cur) cur.classList.remove('__kw-player');
+    document.querySelectorAll('.__kw-fill').forEach((x) => x.classList.remove('__kw-fill'));
+    // Vom Video aus nach oben bis zum äußersten Rahmen, der genau so groß ist wie das Video (darin liegt die Steuerleiste)
+    let el = v;
+    const path = [];
+    while (el.parentElement && el.parentElement !== document.body) {
+      const pr = el.parentElement.getBoundingClientRect();
+      if (pr.width > r.width + 4 || pr.height > r.height + 4) break;
+      path.push(el);
+      el = el.parentElement;
+    }
+    el.classList.add('__kw-player');
+    for (const x of path) x.classList.add('__kw-fill');
+  };
+  pick();
+  setInterval(pick, 1500);
+  return true;
+})()`;
 
 function kickChatUrl(slug: string): string {
   return `https://kick.com/popout/${slug}/chat`;
@@ -357,6 +400,9 @@ function buildTabContent(t: Tab): void {
       return;
     }
     t.wv = createWebview(kickPlayerUrl(slug), onPlayerReady);
+    const wv = t.wv;
+    // bei jedem (Neu-)Laden der Seite wieder einrichten
+    wv.addEventListener('dom-ready', () => { if (t.wv === wv) void wv.executeJavaScript(KICK_PLAYER_JS).catch(() => {}); });
     t.chat = createWebview(kickChatUrl(slug), (wv) => {
       if (t.chat === wv) t.chatReady = true;
     });
