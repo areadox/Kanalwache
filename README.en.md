@@ -235,6 +235,7 @@ Below the Twitch channels the sidebar has a **Kick** section. Add Kick channels 
 - **Live detection** as with Twitch: Kick channels are checked at the same interval, live ones first, with category, viewers and uptime. Live channels also appear in the **Overview** (with a green **KICK** badge) and in the tray menu.
 - Per channel 🔔 **Notify** and 👁 **Watch automatically** – just like Twitch. Automatically opened streams close when the stream ends (can be turned off).
 - **Stream tab** with Kick's player and chat side by side (adjustable chat width, chat can be hidden), or the whole Kick page if *Full Twitch page instead of player and chat* is on. Kick tabs have a green **K**.
+- **Show Kick page** (on the right of the second bar) briefly shows the whole Kick page – e.g. to dismiss the cookie notice or an age check that would otherwise sit behind the player. **Player only** brings the player back to the front.
 - Sound and volume work like Twitch tabs: sound from one tab only, shared volume, Ctrl+M.
 - **Log in to Kick** (at the bottom of the Kick section) opens kick.com – log in at the top right, Kanalwache remembers it. Then you can write in Kick chat and count as a logged-in viewer. Logging out of Twitch keeps the Kick login.
 - The Twitch extras – channel points, drops, giveaway helper, raids, favourites bar, clips, recording, chat translator, quick bar – are not available for Kick (yet).

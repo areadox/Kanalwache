@@ -119,6 +119,8 @@ interface Tab {
   kind: 'stream' | 'login' | 'kick' | 'kicklogin';
   /** Nur Kick-Tabs: Kanalname bei Kick (login bleibt null, damit keine Twitch-Funktion greift) */
   kick?: string;
+  /** Kick-Tab zeigt gerade die ganze Kick-Seite statt nur den Player */
+  kickPage?: boolean;
   login: string | null;
   auto: boolean;
   button: HTMLElement;
@@ -256,12 +258,14 @@ const KICK_PLAYER_JS = `(() => {
   if (window.__kwKick) return true;
   window.__kwKick = true;
   const st = document.createElement('style');
-  st.textContent = 'html,body{overflow:hidden!important;background:#000!important}'
-    + '.__kw-player{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;'
+  // Alle Regeln nur ohne „__kw-off“ – damit lässt sich die ganze Kick-Seite kurz zeigen (Cookie-Hinweis, Altersabfrage …)
+  st.textContent = 'html:not(.__kw-off),html:not(.__kw-off) body{overflow:hidden!important;background:#000!important}'
+    + 'html:not(.__kw-off) .__kw-player{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;'
     + 'z-index:2147483646!important;background:#000!important;margin:0!important;border-radius:0!important;aspect-ratio:auto!important;transform:none!important}'
-    + '.__kw-player .__kw-fill{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}'
-    + '.__kw-player video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important}';
+    + 'html:not(.__kw-off) .__kw-player .__kw-fill{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}'
+    + 'html:not(.__kw-off) .__kw-player video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important}';
   document.documentElement.appendChild(st);
+  window.__kwKickPage = (on) => { document.documentElement.classList.toggle('__kw-off', !!on); if (on) window.scrollTo(0, 0); };
   const pick = () => {
     const vids = Array.from(document.querySelectorAll('video'));
     const cur = document.querySelector('.__kw-player');
@@ -402,7 +406,10 @@ function buildTabContent(t: Tab): void {
     t.wv = createWebview(kickPlayerUrl(slug), onPlayerReady);
     const wv = t.wv;
     // bei jedem (Neu-)Laden der Seite wieder einrichten
-    wv.addEventListener('dom-ready', () => { if (t.wv === wv) void wv.executeJavaScript(KICK_PLAYER_JS).catch(() => {}); });
+    wv.addEventListener('dom-ready', () => {
+      if (t.wv !== wv) return;
+      void wv.executeJavaScript(KICK_PLAYER_JS).then(() => wv.executeJavaScript(`window.__kwKickPage(${!!t.kickPage})`)).catch(() => {});
+    });
     t.chat = createWebview(kickChatUrl(slug), (wv) => {
       if (t.chat === wv) t.chatReady = true;
     });
@@ -550,6 +557,14 @@ function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: bo
   } else renderTabBar();
   const ch = kickBySlug(slug);
   if (opts.auto) toast(tr`${ch ? displayName(ch) : slug} ist live auf Kick – du schaust jetzt zu.`);
+}
+
+/** Kick-Tab: ganze Kick-Seite zeigen bzw. wieder nur den Player */
+function toggleKickPage(t: Tab): void {
+  if (t.kind !== 'kick') return;
+  t.kickPage = !t.kickPage;
+  if (t.ready) void t.wv.executeJavaScript(`window.__kwKickPage && window.__kwKickPage(${t.kickPage})`).catch(() => {});
+  renderTabBar();
 }
 
 /** Kick-Startseite zum Anmelden (oben rechts „Anmelden“) */
@@ -862,6 +877,17 @@ function renderTabBar(): void {
             },
             h('span', { class: active.rec ? 'rec-square' : 'rec-dot' }),
             h('span', { 'data-rec-tick': active.id, text: active.rec ? recLabel(active.rec) : active.recStarting ? tr('Startet …') : tr('Aufnehmen') }))
+          : null,
+        active.kind === 'kick' && !state?.settings.fullPage
+          ? h('button', {
+              type: 'button',
+              class: `clip-btn${active.kickPage ? ' on' : ''}`,
+              'aria-pressed': String(!!active.kickPage),
+              title: active.kickPage
+                ? tr('Wieder nur den Player zeigen')
+                : tr('Ganze Kick-Seite zeigen – z. B. um den Cookie-Hinweis oder eine Altersabfrage wegzuklicken'),
+              onclick: () => toggleKickPage(active),
+            }, icon(active.kickPage ? 'left' : 'globe'), h('span', { text: active.kickPage ? tr('Nur Player') : tr('Kick-Seite zeigen') }))
           : null,
         canClip(active)
           ? h('button', {

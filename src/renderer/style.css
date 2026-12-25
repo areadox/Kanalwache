@@ -697,6 +697,7 @@ main { position: relative; }
 }
 .clip-btn:hover { background: rgba(255, 255, 255, .09); color: var(--accent); }
 .clip-btn .ico { width: 16px; height: 16px; }
+.clip-btn.on { border-color: var(--kick); color: var(--kick); background: rgba(83, 252, 24, .08); }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--live); }
 .rec-square { width: 9px; height: 9px; border-radius: 2px; background: #fff; animation: rec-pulse 1.4s ease-in-out infinite; }
 @keyframes rec-pulse { 50% { opacity: .35; } }

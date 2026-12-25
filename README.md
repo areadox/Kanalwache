@@ -235,6 +235,7 @@ Unter den Twitch-Kanälen steht in der Seitenleiste der Abschnitt **Kick**. Dort
 - **Live-Erkennung** wie bei Twitch: Kick-Kanäle werden im selben Takt geprüft, live zuerst, mit Kategorie, Zuschauern und Laufzeit. Live-Kanäle stehen auch in der **Übersicht** (mit grünem **KICK**-Abzeichen) und im Tray-Menü.
 - Pro Kanal 🔔 **Benachrichtigen** und 👁 **Automatisch zuschauen** – genau wie bei Twitch. Automatisch geöffnete Streams schließen sich, wenn der Stream endet (abschaltbar).
 - **Stream-Tab** mit Kicks Player und Chat nebeneinander (Chat-Breite verstellbar, Chat ausblendbar), oder die ganze Kick-Seite, wenn *Ganze Twitch-Seite statt Player und Chat* an ist. Kick-Tabs haben ein grünes **K**.
+- **Kick-Seite zeigen** (rechts in der zweiten Leiste) blendet kurz die ganze Kick-Seite ein – z. B. um den Cookie-Hinweis oder eine Altersabfrage wegzuklicken, die sonst hinter dem Player liegen. **Nur Player** holt den Player wieder nach vorn.
 - Ton und Lautstärke laufen wie bei Twitch-Tabs: Ton nur aus einem Tab, gemeinsame Lautstärke, Strg+M.
 - **Bei Kick anmelden** (unten im Abschnitt Kick) öffnet kick.com – oben rechts anmelden, Kanalwache merkt sich die Anmeldung. Dann kannst du im Kick-Chat schreiben und zählst als eingeloggter Zuschauer. Die Twitch-Abmeldung lässt die Kick-Anmeldung stehen.
 - Die Twitch-Extras – Kanalpunkte, Drops, Giveaway-Helfer, Raids, Favoritenleiste, Clips, Aufnahme, Chat-Übersetzer, Schnellleiste – gibt es für Kick (noch) nicht.
