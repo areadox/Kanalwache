@@ -116,7 +116,9 @@ function toast(msg: string, action?: { label: string; run: () => void }): void {
 
 interface Tab {
   id: string;
-  kind: 'stream' | 'login';
+  kind: 'stream' | 'login' | 'kick' | 'kicklogin';
+  /** Nur Kick-Tabs: Kanalname bei Kick (login bleibt null, damit keine Twitch-Funktion greift) */
+  kick?: string;
   login: string | null;
   auto: boolean;
   button: HTMLElement;
@@ -153,6 +155,22 @@ interface Tab {
 const tabs = new Map<string, Tab>();
 let activeId = 'home';
 let state: AppState | null = null;
+
+function kickBySlug(slug: string): ChannelView | undefined {
+  return state?.kick.find((k) => k.login === slug);
+}
+
+/** Kanal zu einem Tab – Twitch oder Kick */
+function tabChannel(t: Tab | null | undefined): ChannelView | undefined {
+  if (!t) return undefined;
+  if (t.kind === 'kick') return t.kick ? kickBySlug(t.kick) : undefined;
+  return t.login ? channelByLogin(t.login) : undefined;
+}
+
+/** Tabs mit Player (Twitch oder Kick) – für Ton und Lautstärke */
+function isMedia(t: Tab | undefined): boolean {
+  return !!t && (t.kind === 'stream' || t.kind === 'kick');
+}
 
 function channelByLogin(login: string): ChannelView | undefined {
   if (!state) return undefined;
@@ -222,6 +240,14 @@ function playerUrl(login: string): string {
 function chatUrl(login: string): string {
   // darkpopout erzwingt das dunkle Design im Popout-Chat
   return `https://www.twitch.tv/popout/${login}/chat?popout=&darkpopout`;
+}
+
+function kickPlayerUrl(slug: string): string {
+  return `https://player.kick.com/${slug}?autoplay=true&muted=false`;
+}
+
+function kickChatUrl(slug: string): string {
+  return `https://kick.com/popout/${slug}/chat`;
 }
 
 /** Ziehen am Trenner verstellt die Chat-Breite (für alle Tabs gleich). */
@@ -318,9 +344,32 @@ function buildTabContent(t: Tab): void {
     t.ready = true;
     if (wantMuted(t)) wv.setAudioMuted(true);
     // Gemeinsame Lautstärke gleich übernehmen (danach hält syncVolumes sie aktuell)
-    if (t.kind === 'stream') void wv.executeJavaScript(volSetJs(quickVolume)).catch(() => {});
+    if (isMedia(t)) void wv.executeJavaScript(volSetJs(quickVolume)).catch(() => {});
     renderTabBar();
   };
+  if (t.kind === 'kick' && t.kick) {
+    const slug = t.kick;
+    if (state?.settings.fullPage) {
+      t.wv = createWebview(`https://kick.com/${slug}`, onPlayerReady);
+      t.chat = null;
+      t.view.className = 'view stream kick' + (t.id === activeId ? ' active' : '');
+      t.view.replaceChildren(t.wv);
+      return;
+    }
+    t.wv = createWebview(kickPlayerUrl(slug), onPlayerReady);
+    t.chat = createWebview(kickChatUrl(slug), (wv) => {
+      if (t.chat === wv) t.chatReady = true;
+    });
+    t.cbar = null;
+    t.qbar = null;
+    t.view.className = 'view stream compact kick' + (t.id === activeId ? ' active' : '');
+    t.view.replaceChildren(
+      h('div', { class: 'player-pane' }, h('div', { class: 'player-stage' }, t.wv)),
+      makeSplitter(),
+      h('div', { class: 'chat-pane' }, t.chat),
+    );
+    return;
+  }
   if (t.kind === 'stream' && t.login && isCompact(t)) {
     const login = t.login;
     t.wv = createWebview(playerUrl(login), onPlayerReady);
@@ -337,7 +386,7 @@ function buildTabContent(t: Tab): void {
     t.cbar!.hidden = true;
     renderClaimbar(t);
   } else {
-    const url = t.kind === 'login' ? 'https://www.twitch.tv/login' : urlFor(t.login!, t.mode);
+    const url = t.kind === 'login' ? 'https://www.twitch.tv/login' : t.kind === 'kicklogin' ? 'https://kick.com/' : urlFor(t.login!, t.mode);
     t.wv = createWebview(url, onPlayerReady);
     t.chat = null;
     t.view.className = 'view stream' + (t.id === activeId ? ' active' : '');
@@ -424,6 +473,47 @@ function openLogin(): void {
   activate(id);
 }
 
+function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: boolean }): void {
+  const id = `kick:${slug}`;
+  if (tabs.has(id)) {
+    if (opts.focus) activate(id);
+    return;
+  }
+  const view = h('section', { class: 'view stream kick' });
+  document.getElementById('views')!.append(view);
+  const tab: Tab = {
+    id, kind: 'kick', kick: slug, login: null, auto: opts.auto, button: h('div'), view,
+    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: opts.muted || mutedChannels.has(id),
+    mode: 'viewer', claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
+  };
+  buildTabContent(tab);
+  tabs.set(id, tab);
+  if (opts.focus) activate(id);
+  else if (opts.auto && activeId === 'home' && tabs.size === 1) {
+    activate(id);
+    if (singleAudio()) setAudioTab(id, opts.muted || mutedChannels.has(id));
+  } else renderTabBar();
+  const ch = kickBySlug(slug);
+  if (opts.auto) toast(tr`${ch ? displayName(ch) : slug} ist live auf Kick – du schaust jetzt zu.`);
+}
+
+/** Kick-Startseite zum Anmelden (oben rechts „Anmelden“) */
+function openKickLogin(): void {
+  const id = 'kicklogin';
+  if (tabs.has(id)) return activate(id);
+  const view = h('section', { class: 'view stream' });
+  document.getElementById('views')!.append(view);
+  const tab: Tab = {
+    id, kind: 'kicklogin', login: null, auto: false, button: h('div'), view,
+    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: true,
+    mode: 'viewer', claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
+  };
+  buildTabContent(tab);
+  tabs.set(id, tab);
+  activate(id);
+  toast(tr('Oben rechts auf der Kick-Seite „Anmelden“ klicken – Kanalwache merkt sich die Anmeldung.'));
+}
+
 function closeTab(id: string, batch = false, recStopped = false): void {
   const t = tabs.get(id);
   if (!t) return;
@@ -433,6 +523,10 @@ function closeTab(id: string, batch = false, recStopped = false): void {
       closeTab(id, false, true);
     });
     return;
+  }
+  if (t.kind === 'kick' && t.kick) {
+    closedTabs.push({ login: t.kick, mode: 'viewer', index: [...tabs.keys()].indexOf(id), kick: true });
+    if (closedTabs.length > 20) closedTabs.shift();
   }
   if (t.kind === 'stream' && t.login) {
     closedTabs.push({ login: t.login, mode: t.mode, index: [...tabs.keys()].indexOf(id) });
@@ -461,7 +555,7 @@ function activate(id: string): void {
   if (activeId === 'twitch') ensureTwitchHome();
   for (const x of tabs.values()) syncIncoming(x);
   // Ton folgt dem aktiven Stream; auf Übersicht/Giveaways läuft der bisherige weiter
-  if (singleAudio() && tabs.get(activeId)?.kind === 'stream' && audioTabId !== activeId) setAudioTab(activeId, isRememberedMuted(activeId));
+  if (singleAudio() && isMedia(tabs.get(activeId)) && audioTabId !== activeId) setAudioTab(activeId, isRememberedMuted(activeId));
   for (const v of FIXED_VIEWS) document.getElementById(`view-${v}`)!.classList.toggle('active', activeId === v);
   for (const t of tabs.values()) t.view.classList.toggle('active', t.id === activeId);
   renderTabBar();
@@ -476,15 +570,17 @@ function tabSequence(): string[] {
 }
 
 function tabLabel(t: Tab): string {
-  const ch = t.login ? channelByLogin(t.login) : undefined;
-  return t.kind === 'login' ? tr('Twitch-Anmeldung') : ch ? displayName(ch) : t.login!;
+  const ch = tabChannel(t);
+  if (t.kind === 'login') return tr('Twitch-Anmeldung');
+  if (t.kind === 'kicklogin') return tr('Kick-Anmeldung');
+  return ch ? displayName(ch) : (t.kick ?? t.login!);
 }
 
 let tabScroll = 0;
 let lastShownActive: string | null = null;
 
 function tabButton(t: Tab): HTMLElement {
-  const ch = t.login ? channelByLogin(t.login) : undefined;
+  const ch = tabChannel(t);
   const live = !!ch?.status?.live;
   const muted = t.ready && t.wv.isAudioMuted();
   const single = singleAudio();
@@ -494,13 +590,14 @@ function tabButton(t: Tab): HTMLElement {
   const label = tabLabel(t);
   const title = t.mode === 'viewer' ? label : `${label} – ${MODE_LABEL[t.mode]}`;
   const btn = h('div', {
-    class: `tab${t.id === activeId ? ' active' : ''}${t.mode !== 'viewer' ? ` mode-${t.mode}` : ''}${showMuted ? ' is-muted' : ''}${single && audible ? ' has-audio' : ''}`,
+    class: `tab${t.id === activeId ? ' active' : ''}${t.kind === 'kick' ? ' is-kick' : ''}${t.mode !== 'viewer' ? ` mode-${t.mode}` : ''}${showMuted ? ' is-muted' : ''}${single && audible ? ' has-audio' : ''}`,
     role: 'tab', title, draggable: 'true', 'data-tab': t.id, 'aria-selected': String(t.id === activeId),
   },
     t.mode === 'mod' ? h('span', { class: 'tab-mode', title: tr('Mod-Ansicht') }, icon('shield'))
       : t.mode === 'manager' ? h('span', { class: 'tab-mode', title: tr('Stream-Manager') }, icon('dashboard'))
         : ch ? avatar(ch, 'xs') : null,
     h('span', { class: 'tab-label', text: label }),
+    t.kind === 'kick' ? h('span', { class: 'kick-tag', title: 'Kick', text: 'K' }) : null,
     live && t.playing === false
       ? h('span', {
           class: 'paused-flag',
@@ -520,7 +617,7 @@ function tabButton(t: Tab): HTMLElement {
           title: tr`Kanalpunkte: ${t.balance}${t.claims ? tr` · ${t.claims}× Bonus abgeholt in dieser Sitzung` : ''}`,
         }, icon('coin'), h('span', { text: t.balance }))
       : null,
-    t.kind === 'stream'
+    isMedia(t)
       ? iconButton(muted ? 'mute' : 'volume',
           single && t.id !== audioTabId ? tr('Ton hierher holen (die anderen Tabs werden stumm)')
             : muted ? tr('Ton einschalten (Strg+M)') : tr('Stumm schalten (Strg+M)'), (e) => {
@@ -692,7 +789,7 @@ function renderTabBar(): void {
                 : tr('Kanalpunkte – erscheinen, sobald der Chat geladen ist (nur wenn der Kanal Kanalpunkte nutzt und du angemeldet bist)'),
             }, icon('coin'), h('span', { text: active.balance ?? '–' }))
           : null,
-        isCompact(active)
+        isCompact(active) || (active.kind === 'kick' && !state?.settings.fullPage)
           ? iconButton('chat', chatHidden ? tr('Chat einblenden') : tr('Chat ausblenden'), () => {
               chatHidden = !chatHidden;
               try { localStorage.setItem('kw.chatHidden', chatHidden ? '1' : '0'); } catch { /* egal */ }
@@ -809,7 +906,7 @@ async function syncVolumes(): Promise<void> {
   if (volSyncing) return;
   volSyncing = true;
   try {
-    const list = [...tabs.values()].filter((t) => t.kind === 'stream' && t.ready && t.mode === 'viewer');
+    const list = [...tabs.values()].filter((t) => isMedia(t) && t.ready && t.mode === 'viewer');
     // Aktiven Tab zuerst – von dort werden Änderungen übernommen
     list.sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId));
     for (const t of list) {
@@ -1682,9 +1779,15 @@ function rememberMute(login: string | null | undefined, muted: boolean): void {
   try { localStorage.setItem('kw.mutedChannels', JSON.stringify([...mutedChannels])); } catch { /* egal */ }
 }
 
+/** Schlüssel für „stumm gemerkt“: Twitch-Login bzw. „kick:name“ */
+function muteKey(t: Tab | undefined): string | null {
+  if (!t) return null;
+  return t.kind === 'kick' ? t.id : t.login;
+}
+
 function isRememberedMuted(id: string): boolean {
-  const login = tabs.get(id)?.login;
-  return !!login && mutedChannels.has(login);
+  const key = muteKey(tabs.get(id));
+  return !!key && mutedChannels.has(key);
 }
 
 /** Soll dieser Tab gerade stumm sein? */
@@ -1695,7 +1798,7 @@ function wantMuted(t: Tab): boolean {
 
 function applyAudio(): void {
   for (const t of tabs.values()) {
-    if (t.kind !== 'stream' || !t.ready) continue;
+    if (!isMedia(t) || !t.ready) continue;
     const m = wantMuted(t);
     if (t.wv.isAudioMuted() !== m) t.wv.setAudioMuted(m);
   }
@@ -1709,7 +1812,7 @@ function setAudioTab(id: string | null, muted = false): void {
 }
 
 function toggleMute(t: Tab): void {
-  if (t.kind !== 'stream' || !t.ready) return;
+  if (!isMedia(t) || !t.ready) return;
   queueMicrotask(() => { for (const x of tabs.values()) updateMuteButton(x); });
   if (singleAudio()) {
     // Am Ton-Tab: stumm/laut. An einem anderen Tab: Ton hierher holen.
@@ -1720,16 +1823,17 @@ function toggleMute(t: Tab): void {
     t.muted = t.wv.isAudioMuted();
   }
   // Merken: beim nächsten Öffnen dieses Kanals gleich wieder stumm bzw. laut
-  rememberMute(t.login, wantMuted(t));
+  rememberMute(muteKey(t), wantMuted(t));
   renderTabBar();
 }
 
 /** Für Symbole und Menüs: Ist dieser Tab der hörbare? */
 function isAudible(t: Tab): boolean {
-  return t.kind === 'stream' && t.ready && !t.wv.isAudioMuted();
+  return isMedia(t) && t.ready && !t.wv.isAudioMuted();
 }
 
 function openTabExternal(t: Tab): void {
+  if (t.kind === 'kick' && t.kick) { void api.openExternal(`https://kick.com/${t.kick}`); return; }
   void api.openExternal(isCompact(t) && t.login ? `https://www.twitch.tv/${t.login}` : t.wv.getURL() || 'https://www.twitch.tv');
 }
 
@@ -1821,7 +1925,7 @@ function showTabMenu(t: Tab, x: number, y: number): void {
   const muted = t.ready && t.wv.isAudioMuted();
   showMenu(x, y, [
     { label: tr('Neu laden'), icon: 'refresh', hint: tr('Strg+R'), onClick: () => reloadTab(t) },
-    ...(t.kind === 'stream' ? [{
+    ...(isMedia(t) ? [{
       label: singleAudio() && t.id !== audioTabId ? tr('Ton hierher holen') : muted ? tr('Ton einschalten') : tr('Stumm schalten'),
       icon: (muted ? 'volume' : 'mute') as keyof typeof ICONS, hint: tr('Strg+M'), onClick: () => toggleMute(t),
     }] : []),
@@ -1849,7 +1953,7 @@ function showTabMenu(t: Tab, x: number, y: number): void {
 
 function isOfflineTab(id: string): boolean {
   const t = tabs.get(id);
-  return !!t && t.kind === 'stream' && !!t.login && channelByLogin(t.login)?.status?.live === false;
+  return !!t && isMedia(t) && tabChannel(t)?.status?.live === false;
 }
 
 // ---------- Liste aller Tabs ----------
@@ -1890,7 +1994,7 @@ function renderTabList(): void {
   tabListSel = Math.min(Math.max(0, tabListSel), Math.max(0, entries.length - 1));
   list.replaceChildren(...entries.map((e, i) => {
     const t = e.t;
-    const ch = t?.login ? channelByLogin(t.login) : undefined;
+    const ch = tabChannel(t);
     const live = !!ch?.status?.live;
     const row = h('div', {
       class: `tl-row${e.id === activeId ? ' current' : ''}${i === tabListSel ? ' sel' : ''}`, role: 'option', 'aria-selected': String(i === tabListSel),
@@ -2449,7 +2553,7 @@ function showRaid(r: RaidInfo): void {
 
 // ---------- Tastenkürzel ----------
 
-const closedTabs: { login: string; mode: ViewMode; index: number }[] = [];
+const closedTabs: { login: string; mode: ViewMode; index: number; kick?: boolean }[] = [];
 
 function handleShortcut(name: string): void {
   const seq = tabSequence();
@@ -2468,10 +2572,11 @@ function handleShortcut(name: string): void {
   } else if (name === 'reopen') {
     const last = closedTabs.pop();
     if (last) {
-      openStream(last.login, { auto: false, muted: false, focus: true, mode: last.mode });
+      if (last.kick) openKick(last.login, { auto: false, muted: false, focus: true });
+      else openStream(last.login, { auto: false, muted: false, focus: true, mode: last.mode });
       // an die alte Stelle zurück
       const ids = [...tabs.keys()];
-      const id = `stream:${last.login}`;
+      const id = last.kick ? `kick:${last.login}` : `stream:${last.login}`;
       if (last.index < ids.length - 1 && ids[last.index] !== id) moveTab(id, ids[last.index], true);
     }
     else toast(tr('Kein geschlossener Tab zum Wiederherstellen.'));
@@ -2575,8 +2680,64 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
   return row;
 }
 
+/** Kick-Kanal in der Seitenleiste – wie ein Twitch-Kanal, aber ohne Twitch-Extras (Giveaways, Favoriten, Mod) */
+function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
+  const s = c.status;
+  const id = `kick:${c.login}`;
+  const sub = !s ? tr('Wird geprüft …') : !s.exists ? tr('Kanal nicht gefunden') : s.live ? s.game || 'Live' : 'Offline';
+  const row = h('div', {
+    class: `channel is-kick${s?.live ? ' is-live' : ''}${activeId === id ? ' is-active' : ''}${s && !s.exists ? ' is-missing' : ''}`,
+    title: s?.live && s.title ? s.title : displayName(c),
+  },
+    h('div', { class: 'avatar-wrap' }, avatar(c), s?.live ? h('span', { class: 'live-ring' }) : null),
+    h('div', { class: 'channel-text' },
+      h('span', { class: 'channel-name' }, h('span', { class: 'cn-text', text: displayName(c) })),
+      h('span', { class: 'channel-sub' }, sub)),
+    h('span', { class: 'channel-flags' },
+      c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
+      c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null),
+    s?.live ? h('span', { class: 'viewers', text: fmtViewers(s.viewers) }) : null,
+    h('div', { class: 'channel-actions' },
+      iconButton('bell', c.notify ? tr('Benachrichtigung aus') : tr('Benachrichtigen, wenn live'), (e) => {
+        e.stopPropagation();
+        void api.kickUpdate(c.login, { notify: !c.notify });
+      }, c.notify ? 'on' : 'off'),
+      iconButton('eye', c.autoOpen ? tr('Nicht mehr automatisch zuschauen') : tr('Automatisch zuschauen, wenn live'), (e) => {
+        e.stopPropagation();
+        void api.kickUpdate(c.login, { autoOpen: !c.autoOpen });
+      }, c.autoOpen ? 'on' : 'off'),
+      index > 0 ? iconButton('up', tr('Nach oben'), (e) => { e.stopPropagation(); void api.kickMove(c.login, -1); }, 'hover-only') : null,
+      index < count - 1 ? iconButton('down', tr('Nach unten'), (e) => { e.stopPropagation(); void api.kickMove(c.login, 1); }, 'hover-only') : null,
+      iconButton('trash', tr('Entfernen'), (e) => {
+        e.stopPropagation();
+        if (confirm(tr`${displayName(c)} aus der Liste entfernen?`)) void api.kickRemove(c.login);
+      }, 'hover-only danger'),
+    ),
+  );
+  row.addEventListener('click', () => openKick(c.login, { auto: false, muted: false, focus: true }));
+  return row;
+}
+
+function renderKick(): void {
+  if (!state) return;
+  const list = document.getElementById('kick-list')!;
+  const all = state.kick.map((c, i) => ({ c, i }));
+  const live = all.filter((x) => x.c.status?.live).sort((a, b) => (b.c.status!.viewers ?? 0) - (a.c.status!.viewers ?? 0));
+  const offline = all.filter((x) => !x.c.status?.live);
+  list.replaceChildren(...[...live, ...offline].map(({ c, i }) => kickRow(c, i, state!.kick.length)));
+  document.getElementById('kick-live-count')!.textContent = live.length ? `${live.length} live` : '';
+  document.getElementById('kick-auth')!.replaceChildren(
+    state.kickAuth
+      ? h('span', { class: 'kick-auth ok', title: tr('Mit deinem Kick-Account angemeldet – du kannst im Kick-Chat schreiben.') },
+          h('span', { class: 'auth-dot' }), tr('Bei Kick angemeldet'),
+          h('button', { type: 'button', class: 'link-btn', text: tr('Abmelden'), onclick: () => { if (confirm(tr('Bei Kick abmelden?'))) void api.kickLogout(); } }))
+      : h('button', { type: 'button', class: 'link-btn', text: tr('Bei Kick anmelden (zum Chatten)'), onclick: openKickLogin }),
+  );
+}
+
 function renderSidebar(): void {
   if (!state) return;
+  renderKick();
 
   // Anmeldung
   const authBox = document.getElementById('auth')!;
@@ -2658,6 +2819,8 @@ function renderHome(): void {
   const all = [...(state.own ? [state.own] : []), ...state.favorites];
   const live = all.filter((c) => c.status?.live).sort((a, b) => (b.status!.viewers ?? 0) - (a.status!.viewers ?? 0));
   const offline = all.filter((c) => !c.status?.live && c.status?.exists !== false);
+  const kickLive = state.kick.filter((c) => c.status?.live);
+  const kickOffline = state.kick.filter((c) => !c.status?.live && c.status?.exists !== false);
   const bust = state.lastCheck ?? 0;
 
   const parts: Child[] = [];
@@ -2684,7 +2847,7 @@ function renderHome(): void {
     );
   }
 
-  if (!all.length) {
+  if (!all.length && !state.kick.length) {
     parts.push(
       h('div', { class: 'empty' },
         h('h1', { text: tr('Willkommen bei Kanalwache') }),
@@ -2694,14 +2857,14 @@ function renderHome(): void {
           : null),
     );
   } else {
-    parts.push(h('h1', { class: 'home-title', text: live.length ? tr('Gerade live') : tr('Gerade ist niemand live') }));
-    if (live.length) {
+    parts.push(h('h1', { class: 'home-title', text: live.length || kickLive.length ? tr('Gerade live') : tr('Gerade ist niemand live') }));
+    if (live.length || kickLive.length) {
       const grid = h('div', { class: 'live-grid' });
       for (const c of live) {
         const s = c.status!;
         const thumb = h('img', { src: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${c.login}-640x360.jpg?t=${bust}`, alt: '', loading: 'lazy' });
         thumb.addEventListener('error', () => (thumb.style.visibility = 'hidden'));
-        const card = h('article', { class: 'live-card', tabindex: '0' },
+        const card = h('article', { class: 'live-card', tabindex: '0', 'data-viewers': String(s.viewers ?? 0) },
           h('div', { class: 'thumb' },
             thumb,
             h('span', { class: 'badge-live', text: 'LIVE' }),
@@ -2729,18 +2892,28 @@ function renderHome(): void {
         card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
         grid.append(card);
       }
+      for (const c of kickLive) grid.append(kickCard(c));
+      // Twitch und Kick gemeinsam nach Zuschauern sortieren
+      const cards = [...grid.children] as HTMLElement[];
+      cards.sort((a, b) => Number(b.dataset.viewers ?? 0) - Number(a.dataset.viewers ?? 0));
+      grid.replaceChildren(...cards);
       parts.push(grid);
     } else {
       parts.push(h('p', { class: 'muted', text: tr('Kanalwache prüft im Hintergrund weiter und meldet sich, sobald jemand startet.') }));
     }
 
-    if (offline.length) {
+    if (offline.length || kickOffline.length) {
       parts.push(h('h2', { class: 'home-sub', text: 'Offline' }));
       const list = h('div', { class: 'offline-list' });
       const LIMIT = 30;
       for (const c of showAllOffline ? offline : offline.slice(0, LIMIT)) {
         const chip = h('button', { class: 'offline-chip', type: 'button', title: tr`${displayName(c)} öffnen` }, avatar(c, 'sm'), h('span', { text: displayName(c) }));
         chip.addEventListener('click', () => openStream(c.login, { auto: false, muted: false, focus: true }));
+        list.append(chip);
+      }
+      for (const c of kickOffline) {
+        const chip = h('button', { class: 'offline-chip is-kick', type: 'button', title: tr`${displayName(c)} öffnen (Kick)` }, avatar(c, 'sm'), h('span', { text: displayName(c) }), h('span', { class: 'kick-tag', text: 'K' }));
+        chip.addEventListener('click', () => openKick(c.login, { auto: false, muted: false, focus: true }));
         list.append(chip);
       }
       if (offline.length > LIMIT) {
@@ -2754,6 +2927,30 @@ function renderHome(): void {
   }
 
   home.replaceChildren(h('div', { class: 'home-inner' }, ...parts));
+}
+
+/** Vorschaukarte eines Kick-Kanals, der live ist */
+function kickCard(c: ChannelView): HTMLElement {
+  const s = c.status!;
+  const thumb = s.thumbnail ? h('img', { src: s.thumbnail, alt: '', loading: 'lazy' }) : null;
+  thumb?.addEventListener('error', () => (thumb.style.visibility = 'hidden'));
+  const card = h('article', { class: 'live-card is-kick', tabindex: '0', 'data-viewers': String(s.viewers ?? 0) },
+    h('div', { class: 'thumb' },
+      thumb,
+      h('span', { class: 'badge-live', text: 'LIVE' }),
+      h('span', { class: 'badge-kick', text: 'KICK' }),
+      s.viewers != null ? h('span', { class: 'badge-viewers', text: tr`${fmtViewers(s.viewers)} Zuschauer` }) : null,
+      s.startedAt ? h('span', { class: 'badge-uptime', text: fmtUptime(s.startedAt) }) : null),
+    h('div', { class: 'card-body' },
+      avatar(c),
+      h('div', { class: 'card-text' },
+        h('span', { class: 'card-title', text: s.title || tr('Ohne Titel') }),
+        h('span', { class: 'card-meta', text: [displayName(c), s.game].filter(Boolean).join(' · ') }))),
+  );
+  const go = () => openKick(c.login, { auto: false, muted: false, focus: true });
+  card.addEventListener('click', go);
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  return card;
 }
 
 // ---------- Twitch-Startseite ----------
@@ -4008,13 +4205,14 @@ function syncSettingsForm(): void {
 
 function applyState(next: AppState): void {
   const wasLoggedIn = state?.auth.loggedIn;
+  const wasKickAuth = state?.kickAuth;
   const layoutChanged = !!state && state.settings.fullPage !== next.settings.fullPage;
   const audioModeChanged = !!state && state.settings.singleAudio !== next.settings.singleAudio;
   state = next;
   if (audioModeChanged) {
     if (next.settings.singleAudio) {
       const cur = tabs.get(activeId);
-      setAudioTab(cur?.kind === 'stream' ? cur.id : audioTabId && tabs.has(audioTabId) ? audioTabId : null);
+      setAudioTab(isMedia(cur) ? cur!.id : audioTabId && tabs.has(audioTabId) ? audioTabId : null);
     } else {
       // Zurück zu „jeder Tab einzeln“: alle wieder laut, außer selbst stumm geschaltete
       for (const t of tabs.values()) t.muted = false;
@@ -4023,10 +4221,16 @@ function applyState(next: AppState): void {
   }
   if (layoutChanged) {
     for (const t of tabs.values()) {
-      if (t.kind !== 'stream' || t.mode !== 'viewer' || t.rec) continue;
+      if (!isMedia(t) || t.mode !== 'viewer' || t.rec) continue;
       if (t.ready) t.muted = t.wv.isAudioMuted();
       buildTabContent(t);
     }
+  }
+  if (wasKickAuth === false && next.kickAuth) {
+    // Gerade bei Kick angemeldet: Anmelde-Tab schließen, Kick-Tabs mit Account neu laden
+    closeTab('kicklogin');
+    for (const t of tabs.values()) if (t.kind === 'kick') reloadTab(t);
+    toast(tr('Bei Kick angemeldet.'));
   }
   if (wasLoggedIn === false && next.auth.loggedIn) {
     // Gerade angemeldet: Login-Tab schließen, offene Streams mit Account neu laden.
@@ -4063,6 +4267,24 @@ async function main(): Promise<void> {
     if (r.ok) input.value = '';
   });
 
+  const kForm = document.getElementById('kick-form') as HTMLFormElement;
+  const kInput = document.getElementById('kick-input') as HTMLInputElement;
+  const kErr = document.getElementById('kick-error')!;
+  kForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!kInput.value.trim()) return;
+    const btn = kForm.querySelector('button')!;
+    btn.disabled = true;
+    kErr.textContent = '';
+    try {
+      const r = await api.kickAdd(kInput.value);
+      kErr.textContent = r.ok ? '' : r.error ?? '';
+      if (r.ok) kInput.value = '';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   api.onState(applyState);
   api.onShowGiveaways(() => activate('giveaways'));
   api.onShortcut(handleShortcut);
@@ -4079,9 +4301,12 @@ async function main(): Promise<void> {
   api.onToast(toast);
   setupFollowsDialog();
   document.getElementById('fav-filter')!.addEventListener('input', () => renderSidebar());
-  api.onOpenChannel((p) => openStream(p.login, { auto: p.auto, muted: p.muted, focus: !p.auto, mode: p.mode }));
+  api.onOpenChannel((p) => {
+    if (p.platform === 'kick') openKick(p.login, { auto: p.auto, muted: p.muted, focus: !p.auto });
+    else openStream(p.login, { auto: p.auto, muted: p.muted, focus: !p.auto, mode: p.mode });
+  });
   api.onChannelOffline((login) => {
-    const t = tabs.get(`stream:${login}`);
+    const t = tabs.get(login.startsWith('kick:') ? login : `stream:${login}`);
     if (!t) return;
     const close = () => { if (t.auto && state?.settings.closeTabWhenOffline) closeTab(t.id, false, true); };
     if (t.rec) void stopRecording(t, tr`${tabLabel(t)} ist offline gegangen.`).then(close);

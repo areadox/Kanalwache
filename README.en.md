@@ -24,6 +24,7 @@ Your own Twitch viewer for Windows: your channel and your favourite channels in 
 - **Channel points**: shows the balance and a **Bonus: …** button as soon as the bonus is available (see below)
 - **Favourites** ★ in their own bar below the tabs, quick switching with Alt+1–9 and Alt+←/→ (see below)
 - **Import followed channels**: all the channels you follow, added to the list with one click – kept in sync if you like (see below)
+- **Kick**: Kick channels in their own section of the sidebar – with live detection, notifications, automatic watching and a stream tab with player and chat (see below)
 - **Clips**: the **Clip** button on the right of the second bar (or **Alt+X**) creates a clip of the running stream (see below)
 - **Recording**: record streams as video – only in channels where you are a mod (see below)
 - **Raids**: if a channel raids at the end of its stream, Kanalwache asks you with a card whether you want to join the raid (see below)
@@ -226,6 +227,18 @@ In a stream tab, the **Clip** button is on the right of the second bar (only the
 - Twitch creates the clip with your account and opens its **clip editor** in a separate window (signed in as in Kanalwache). Choose the section and title there and publish it.
 - Only works if you are signed in and the channel is live. If the channel has restricted clips (e.g. followers/subscribers only) or switched them off, Kanalwache tells you or Twitch shows the notice.
 - Works in every channel, not just mod channels – also in mod view and with the whole Twitch page.
+
+## Kick
+
+Below the Twitch channels the sidebar has a **Kick** section. Add Kick channels there by name or link (`kick.com/name`). A kick.com address typed into the normal Twitch field ends up here too.
+
+- **Live detection** as with Twitch: Kick channels are checked at the same interval, live ones first, with category, viewers and uptime. Live channels also appear in the **Overview** (with a green **KICK** badge) and in the tray menu.
+- Per channel 🔔 **Notify** and 👁 **Watch automatically** – just like Twitch. Automatically opened streams close when the stream ends (can be turned off).
+- **Stream tab** with Kick's player and chat side by side (adjustable chat width, chat can be hidden), or the whole Kick page if *Full Twitch page instead of player and chat* is on. Kick tabs have a green **K**.
+- Sound and volume work like Twitch tabs: sound from one tab only, shared volume, Ctrl+M.
+- **Log in to Kick** (at the bottom of the Kick section) opens kick.com – log in at the top right, Kanalwache remembers it. Then you can write in Kick chat and count as a logged-in viewer. Logging out of Twitch keeps the Kick login.
+- The Twitch extras – channel points, drops, giveaway helper, raids, favourites bar, clips, recording, chat translator, quick bar – are not available for Kick (yet).
+- Kick has no open API. Kanalwache asks for the status the same way the Kick website does. If Kick's protection (Cloudflare) blocks the request, Kanalwache briefly loads it in an invisible window. If "Kick: …" shows up as an error at the bottom, opening a Kick tab once often helps.
 
 ## Recording (mod channels only)
 

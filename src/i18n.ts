@@ -28,6 +28,11 @@ export function tr(text: string | TemplateStringsArray, ...values: unknown[]): s
 }
 
 const EN: Record<string, string> = {
+  '{0} ist live auf Kick': '{0} is live on Kick',
+  'Kick: {0}': 'Kick: {0}',
+  'Das sieht nicht nach einem Kick-Kanalnamen aus.': 'That does not look like a Kick channel name.',
+  'Diesen Kanal gibt es bei Kick nicht.': 'This channel does not exist on Kick.',
+  'Kick antwortet nicht (Cloudflare-Prüfung)': 'Kick is not responding (Cloudflare check)',
   'Dafür musst du bei Twitch angemeldet sein.': 'You need to be logged in to Twitch for this.',
   '{0} neue{1} hinzugefügt': '{0} new followed {1} added',
   'r gefolgter Kanal': 'channel',

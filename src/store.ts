@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Language, tr } from './i18n';
+import { normalizeKickSlug } from './kick';
 import { GiveawayRules, sanitizeRules } from './rules';
 
 export interface ChannelConfig {
@@ -110,6 +111,8 @@ export function sanitizeQuickMessages(raw: unknown): QuickMessage[] {
 export interface Config {
   own: ChannelConfig | null;
   favorites: ChannelConfig[];
+  /** Kick-Kanäle (login = Kanalname bei Kick) */
+  kick: ChannelConfig[];
   settings: Settings;
   giveawayRules: GiveawayRules;
   /** Gefolgte Kanäle, die du nicht übernehmen wolltest oder entfernt hast – der Abgleich lässt sie weg */
@@ -213,6 +216,21 @@ export class Store {
         if (c && !favorites.some((x) => x.login === c.login)) favorites.push(c);
       }
     }
+    const kick: ChannelConfig[] = [];
+    if (Array.isArray(raw.kick)) {
+      for (const f of raw.kick) {
+        const slug = f && typeof f === 'object' && typeof (f as any).login === 'string' ? normalizeKickSlug((f as any).login) : null;
+        if (!slug || kick.some((x) => x.login === slug)) continue;
+        const r = f as Record<string, unknown>;
+        kick.push({
+          login: slug,
+          autoOpen: typeof r.autoOpen === 'boolean' ? r.autoOpen : false,
+          notify: typeof r.notify === 'boolean' ? r.notify : true,
+          openAsMod: false,
+          fromFollows: false,
+        });
+      }
+    }
     const settingsRaw = (raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) as Record<string, unknown>;
     const settings = { ...DEFAULT_SETTINGS };
     for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
@@ -231,6 +249,7 @@ export class Store {
     return {
       own: sanitizeChannel(raw.own, { autoOpen: false, notify: false, openAsMod: false, fromFollows: false }),
       favorites,
+      kick,
       settings,
       giveawayRules: sanitizeRules(raw.giveawayRules),
       quickMessages: sanitizeQuickMessages(raw.quickMessages),
@@ -257,6 +276,10 @@ export class Store {
     if (this.config.own) set.add(this.config.own.login);
     for (const f of this.config.favorites) set.add(f.login);
     return [...set];
+  }
+
+  kickChannel(slug: string): ChannelConfig | undefined {
+    return this.config.kick.find((k) => k.login === slug);
   }
 
   channel(login: string): ChannelConfig | undefined {

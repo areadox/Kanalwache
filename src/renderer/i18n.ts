@@ -573,6 +573,16 @@ const EN: Record<string, string> = {
   'Nachricht von Streamer, Mod oder Bot': 'Message from streamer, mod or bot',
   'Nachricht von Zuschauer': 'Message from a viewer',
   'Chat-Nachricht einfügen, z. B. „Verlosung gestartet! Schreibt !join“': 'Paste a chat message, e.g. “Giveaway started! Type !join”',
+  'Kick-Anmeldung': 'Kick login',
+  'Oben rechts auf der Kick-Seite „Anmelden“ klicken – Kanalwache merkt sich die Anmeldung.': 'Click “Log In” at the top right of the Kick page – Kanalwache remembers the login.',
+  '{0} ist live auf Kick – du schaust jetzt zu.': '{0} is live on Kick – you are watching now.',
+  'Bei Kick angemeldet.': 'Logged in to Kick.',
+  'Bei Kick angemeldet': 'Logged in to Kick',
+  'Mit deinem Kick-Account angemeldet – du kannst im Kick-Chat schreiben.': 'Logged in with your Kick account – you can write in Kick chat.',
+  'Bei Kick abmelden?': 'Log out of Kick?',
+  'Bei Kick anmelden (zum Chatten)': 'Log in to Kick (to chat)',
+  '{0} öffnen (Kick)': 'Open {0} (Kick)',
+  'Kick-Kanal hinzufügen (Name oder Link)': 'Add Kick channel (name or link)',
 };
 
 export const LANG: 'de' | 'en' = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';

@@ -5,6 +5,7 @@ import { extractRaidTarget } from './raid';
 import { Updater } from './updater';
 import * as path from 'node:path';
 import { clampPoll, normalizeLogin, sanitizeQuickMessages, Settings, Store } from './store';
+import { isKickInput, KickClient, KickStatus, normalizeKickSlug } from './kick';
 import { ChannelStatus, fetchFollows, fetchModChannels, fetchStatuses, FollowedChannel } from './twitch';
 import { fetchTwitchNotifications, TwitchNotification } from './notifications';
 import { fetchRelation, setFollow } from './relation';
@@ -17,6 +18,9 @@ import { compileRules, CompiledRules, DEFAULT_RULES, sanitizeRules } from './rul
 /** Gemeinsame, dauerhafte Sitzung für alle Twitch-Ansichten: hier liegt dein Login. */
 const PARTITION = 'persist:twitch';
 const TWITCH_URL_RE = /^https:\/\/([a-z0-9-]+\.)*twitch\.tv(\/|$)/i;
+const KICK_URL_RE = /^https:\/\/([a-z0-9-]+\.)*kick\.com(\/|$)/i;
+/** Seiten, die in Kanalwache selbst angezeigt werden dürfen */
+const allowedUrl = (url: string) => TWITCH_URL_RE.test(url) || KICK_URL_RE.test(url);
 const startHidden = process.argv.includes('--hidden');
 
 let win: BrowserWindow | null = null;
@@ -24,6 +28,10 @@ let tray: Tray | null = null;
 let quitting = false;
 let store: Store;
 let statuses = new Map<string, ChannelStatus>();
+let kickStatuses = new Map<string, KickStatus>();
+let kickError: string | null = null;
+let kickAuth = false;
+const kick = new KickClient(PARTITION);
 let lastCheck: number | null = null;
 let lastError: string | null = null;
 let checking = false;
@@ -523,6 +531,7 @@ async function init(): Promise<void> {
     if (cookie.domain?.includes('twitch.tv') && (cookie.name === 'auth-token' || cookie.name === 'login')) {
       void refreshAuth();
     }
+    if (cookie.domain?.includes('kick.com') && KICK_AUTH_COOKIES.includes(cookie.name)) void refreshKickAuth();
   });
 
   app.on('web-contents-created', (_e, contents) => {
@@ -536,8 +545,8 @@ async function init(): Promise<void> {
     });
     attachContextMenu(contents);
     contents.setWindowOpenHandler(({ url }) => {
-      if (TWITCH_URL_RE.test(url)) {
-        // Twitch-Popups (z. B. Chat-Popout) im selben Login-Kontext öffnen.
+      if (allowedUrl(url)) {
+        // Twitch-/Kick-Popups (z. B. Chat-Popout) im selben Login-Kontext öffnen.
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
@@ -557,6 +566,7 @@ async function init(): Promise<void> {
   applyAutostart();
   registerIpc();
   await refreshAuth();
+  await refreshKickAuth();
   schedulePoll(0);
   updater.start(store.config.settings.autoUpdate);
   setInterval(() => detector.sweep(), 60_000);
@@ -617,7 +627,7 @@ function createWindow(): void {
     webPreferences.sandbox = true;
     webPreferences.backgroundThrottling = false;
     params.partition = PARTITION;
-    if (!TWITCH_URL_RE.test(params.src)) e.preventDefault();
+    if (!allowedUrl(params.src)) e.preventDefault();
   });
 }
 
@@ -721,8 +731,11 @@ function updateTrayMenu(): void {
     .allLogins()
     .map((l) => statuses.get(l))
     .filter((s): s is ChannelStatus => !!s && s.live);
+  const kickLive = store.config.kick
+    .map((k) => kickStatuses.get(k.login))
+    .filter((s): s is KickStatus => !!s && s.live);
   const items: Electron.MenuItemConstructorOptions[] = [];
-  if (live.length) {
+  if (live.length || kickLive.length) {
     items.push({ label: tr('Gerade live'), enabled: false });
     for (const s of live) {
       items.push({
@@ -730,6 +743,15 @@ function updateTrayMenu(): void {
         click: () => {
           showWindow();
           openChannel(s.login, false);
+        },
+      });
+    }
+    for (const s of kickLive) {
+      items.push({
+        label: `${s.displayName} (Kick)${s.viewers != null ? `  (${s.viewers.toLocaleString(locale())})` : ''}`,
+        click: () => {
+          showWindow();
+          openKick(s.login, false);
         },
       });
     }
@@ -772,7 +794,8 @@ function updateTrayMenu(): void {
     },
   );
   tray.setContextMenu(Menu.buildFromTemplate(items));
-  tray.setToolTip(live.length ? tr`Kanalwache – ${live.length} live` : tr('Kanalwache – niemand live'));
+  const liveCount = live.length + kickLive.length;
+  tray.setToolTip(liveCount ? tr`Kanalwache – ${liveCount} live` : tr('Kanalwache – niemand live'));
 }
 
 function applyAutostart(): void {
@@ -812,6 +835,18 @@ async function refreshAuth(): Promise<void> {
   }
 }
 
+/** Kick merkt sich die Anmeldung in diesem Cookie */
+const KICK_AUTH_COOKIES = ['session_token', 'kick_session_token'];
+
+async function refreshKickAuth(): Promise<void> {
+  const cookies = await session.fromPartition(PARTITION).cookies.get({ url: 'https://kick.com' }).catch(() => [] as Electron.Cookie[]);
+  const next = cookies.some((c) => KICK_AUTH_COOKIES.includes(c.name) && !!c.value);
+  if (next !== kickAuth) {
+    kickAuth = next;
+    pushState();
+  }
+}
+
 // ---------- Live-Abfrage ----------
 
 function schedulePoll(delayMs: number): void {
@@ -825,14 +860,18 @@ function schedulePoll(delayMs: number): void {
 async function poll(): Promise<void> {
   if (checking) return;
   const logins = store.allLogins();
-  if (!logins.length) {
+  const kickSlugs = store.config.kick.map((k) => k.login);
+  if (!logins.length && !kickSlugs.length) {
     lastCheck = Date.now();
     pushState();
     return;
   }
   checking = true;
   pushState();
+  const kickDone = kickSlugs.length ? pollKick(kickSlugs) : Promise.resolve();
   try {
+    // Nur Kick-Kanäle: Twitch-Teil überspringen (null = kein Fehler)
+    if (!logins.length) throw null;
     const result = await fetchStatuses(logins);
     const next = new Map<string, ChannelStatus>();
     for (const login of logins) {
@@ -856,14 +895,61 @@ async function poll(): Promise<void> {
     firstPoll = false;
     await refreshMods();
   } catch (err) {
-    lastError = err instanceof Error ? err.message : String(err);
+    if (err !== null) lastError = err instanceof Error ? err.message : String(err);
+    else lastError = null;
   } finally {
+    await kickDone;
     checking = false;
     lastCheck = Date.now();
     syncChat();
     pushState();
     updateTrayMenu();
   }
+}
+
+let kickFirstPoll = true;
+
+async function pollKick(slugs: string[]): Promise<void> {
+  const atStartup = kickFirstPoll;
+  try {
+    const { result, error } = await kick.fetchStatuses(slugs);
+    const next = new Map<string, KickStatus>();
+    for (const slug of slugs) {
+      const prev = kickStatuses.get(slug);
+      const now = result.get(slug) ?? prev;
+      if (!now) continue;
+      next.set(slug, now);
+      if (now.live && !prev?.live) onKickWentLive(slug, now, atStartup);
+      if (!now.live && prev?.live) win?.webContents.send('channel-offline', `kick:${slug}`);
+    }
+    kickStatuses = next;
+    kickError = error ? tr`Kick: ${error}` : null;
+    if (result.size) kickFirstPoll = false;
+  } catch (err) {
+    kickError = tr`Kick: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+function onKickWentLive(slug: string, s: KickStatus, atStartup: boolean): void {
+  const cfg = store.kickChannel(slug);
+  if (!cfg) return;
+  if (cfg.notify && !atStartup && Notification.isSupported()) {
+    const n = new Notification({
+      title: tr`${s.displayName} ist live auf Kick`,
+      body: [s.title, s.game].filter(Boolean).join(' · ') || tr('Jetzt reinschauen'),
+      icon: iconPath(),
+    });
+    n.on('click', () => {
+      showWindow();
+      openKick(slug, false);
+    });
+    n.show();
+  }
+  if (cfg.autoOpen) openKick(slug, true);
+}
+
+function openKick(slug: string, auto: boolean): void {
+  win?.webContents.send('open-channel', { login: slug, platform: 'kick', auto, muted: auto && store.config.settings.muteAutoOpened, mode: 'viewer' });
 }
 
 function onWentLive(s: ChannelStatus, atStartup: boolean): void {
@@ -905,10 +991,12 @@ function buildState() {
   return {
     own: c.own ? view(c.own) : null,
     favorites: c.favorites.map(view),
+    kick: c.kick.map((k) => ({ ...k, status: kickStatuses.get(k.login) ?? null })),
+    kickAuth,
     settings: c.settings,
     auth,
     lastCheck,
-    lastError,
+    lastError: lastError ?? kickError,
     checking,
     giveaways: detector.list(),
     mods: modChannels(),
@@ -937,10 +1025,24 @@ function saveAndPush(repoll: boolean): void {
   if (repoll) schedulePoll(300);
 }
 
+async function addKick(input: unknown): Promise<{ ok: boolean; error?: string }> {
+  const typed = typeof input === 'string' ? normalizeKickSlug(input) : null;
+  if (!typed) return { ok: false, error: tr('Das sieht nicht nach einem Kick-Kanalnamen aus.') };
+  if (store.kickChannel(typed)) return { ok: false, error: tr('Der Kanal ist schon in der Liste.') };
+  const r = await kick.resolve(typed);
+  if (r.exists === false) return { ok: false, error: tr('Diesen Kanal gibt es bei Kick nicht.') };
+  if (store.kickChannel(r.slug)) return { ok: false, error: tr('Der Kanal ist schon in der Liste.') };
+  store.config.kick.push({ login: r.slug, autoOpen: true, notify: true, openAsMod: false, fromFollows: false });
+  saveAndPush(true);
+  return { ok: true };
+}
+
 function registerIpc(): void {
   ipcMain.handle('get-state', () => buildState());
 
-  ipcMain.handle('add-channel', (_e, input: unknown) => {
+  ipcMain.handle('add-channel', async (_e, input: unknown) => {
+    // Eine kick.com-Adresse im Twitch-Feld landet bei den Kick-Kanälen
+    if (typeof input === 'string' && isKickInput(input)) return addKick(input.replace(/^kick:/i, ''));
     const login = typeof input === 'string' ? normalizeLogin(input) : null;
     if (!login) return { ok: false, error: tr('Das sieht nicht nach einem Twitch-Kanalnamen aus.') };
     if (store.config.own?.login === login) return { ok: false, error: tr('Das ist schon dein eigener Kanal.') };
@@ -949,6 +1051,43 @@ function registerIpc(): void {
     store.config.ignoredFollows = store.config.ignoredFollows.filter((l) => l !== login);
     saveAndPush(true);
     return { ok: true };
+  });
+
+  ipcMain.handle('kick-add', (_e, input: unknown) => addKick(input));
+
+  ipcMain.handle('kick-remove', (_e, slug: unknown) => {
+    store.config.kick = store.config.kick.filter((k) => k.login !== slug);
+    if (typeof slug === 'string') kickStatuses.delete(slug);
+    saveAndPush(false);
+  });
+
+  ipcMain.handle('kick-update', (_e, slug: unknown, patch: unknown) => {
+    const cfg = typeof slug === 'string' ? store.kickChannel(slug) : undefined;
+    if (!cfg || !patch || typeof patch !== 'object') return;
+    const p = patch as Record<string, unknown>;
+    if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
+    if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+    saveAndPush(false);
+    if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
+  });
+
+  ipcMain.handle('kick-move', (_e, slug: unknown, dir: unknown) => {
+    const list = store.config.kick;
+    const i = list.findIndex((k) => k.login === slug);
+    const j = i + (dir === -1 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    saveAndPush(false);
+  });
+
+  ipcMain.handle('kick-logout', async () => {
+    const ses = session.fromPartition(PARTITION);
+    const cookies = await ses.cookies.get({ url: 'https://kick.com' }).catch(() => [] as Electron.Cookie[]);
+    for (const c of cookies) {
+      const host = (c.domain ?? 'kick.com').replace(/^\./, '');
+      await ses.cookies.remove(`https://${host}${c.path ?? '/'}`, c.name).catch(() => {});
+    }
+    await refreshKickAuth();
   });
 
   ipcMain.handle('get-follows', async (_e, force: unknown) => {
@@ -1109,8 +1248,26 @@ function registerIpc(): void {
   ipcMain.handle('check-now', () => schedulePoll(0));
 
   ipcMain.handle('logout', async () => {
-    await session.fromPartition(PARTITION).clearStorageData();
+    const ses = session.fromPartition(PARTITION);
+    // Kick-Anmeldung soll die Twitch-Abmeldung überstehen: Kick-Cookies merken und danach zurückschreiben
+    const kickCookies = await ses.cookies.get({ url: 'https://kick.com' }).catch(() => [] as Electron.Cookie[]);
+    await ses.clearStorageData();
+    for (const c of kickCookies) {
+      const host = (c.domain ?? 'kick.com').replace(/^\./, '');
+      await ses.cookies.set({
+        url: `https://${host}${c.path ?? '/'}`,
+        name: c.name,
+        value: c.value,
+        domain: c.hostOnly ? undefined : c.domain,
+        path: c.path,
+        secure: c.secure,
+        httpOnly: c.httpOnly,
+        expirationDate: c.expirationDate,
+        sameSite: c.sameSite,
+      }).catch(() => {});
+    }
     await refreshAuth();
+    await refreshKickAuth();
   });
 
   // Aufnahmen – nur in Kanälen, in denen du Moderator bist

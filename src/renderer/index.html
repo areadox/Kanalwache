@@ -34,6 +34,17 @@
       <button type="button" id="btn-follows" class="link-btn follows-link">Gefolgte Kanäle übernehmen …</button>
     </section>
 
+    <section class="block kick-block">
+      <h2><span class="kick-logo">K</span>Kick <span id="kick-live-count" class="count"></span></h2>
+      <div id="kick-list" class="channel-list"></div>
+      <form id="kick-form" class="inline-form" autocomplete="off">
+        <input id="kick-input" placeholder="Kick-Kanal hinzufügen (Name oder Link)" spellcheck="false">
+        <button type="submit" title="Hinzufügen">+</button>
+      </form>
+      <p id="kick-error" class="form-error"></p>
+      <div id="kick-auth"></div>
+    </section>
+
     <div id="update-box"></div>
     <footer class="sidebar-foot">
       <span id="last-check"></span>

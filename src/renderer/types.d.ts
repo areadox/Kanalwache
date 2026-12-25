@@ -8,6 +8,8 @@ interface ChannelStatus {
   viewers: number | null;
   startedAt: string | null;
   exists: boolean;
+  /** Nur Kick: Vorschaubild des laufenden Streams */
+  thumbnail?: string | null;
 }
 
 interface ChannelView {
@@ -119,6 +121,10 @@ interface Giveaway {
 interface AppState {
   own: ChannelView | null;
   favorites: ChannelView[];
+  /** Kick-Kanäle (login = Kanalname bei Kick) */
+  kick: ChannelView[];
+  /** Bei Kick angemeldet (Cookie vorhanden) */
+  kickAuth: boolean;
   settings: AppSettings;
   auth: { loggedIn: boolean; user: string | null };
   lastCheck: number | null;
@@ -174,6 +180,7 @@ type ViewMode = 'viewer' | 'mod' | 'manager';
 
 interface OpenRequest {
   login: string;
+  platform?: 'kick';
   auto: boolean;
   muted: boolean;
   mode: ViewMode;
@@ -190,6 +197,11 @@ interface KanalwacheApi {
   onOpenChannel(cb: (p: OpenRequest) => void): void;
   onChannelOffline(cb: (login: string) => void): void;
   addChannel(login: string): Promise<Result>;
+  kickAdd(input: string): Promise<Result>;
+  kickRemove(slug: string): Promise<void>;
+  kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify'>>): Promise<void>;
+  kickMove(slug: string, dir: -1 | 1): Promise<void>;
+  kickLogout(): Promise<void>;
   removeChannel(login: string): Promise<void>;
   updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'openAsMod'>>): Promise<void>;
   moveChannel(login: string, dir: -1 | 1): Promise<void>;
