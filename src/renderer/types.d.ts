@@ -202,6 +202,7 @@ interface KanalwacheApi {
   kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify'>>): Promise<void>;
   kickMove(slug: string, dir: -1 | 1): Promise<void>;
   kickLogout(): Promise<void>;
+  importLogin(platform: 'twitch' | 'kick', value: string): Promise<{ ok: boolean; error?: string; user?: string }>;
   removeChannel(login: string): Promise<void>;
   updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'openAsMod'>>): Promise<void>;
   moveChannel(login: string, dir: -1 | 1): Promise<void>;

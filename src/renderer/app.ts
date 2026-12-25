@@ -458,9 +458,18 @@ function openStream(login: string, opts: { auto: boolean; muted: boolean; focus:
   if (opts.auto) toast(tr`${channelByLogin(login) ? displayName(channelByLogin(login)!) : login} ist live – du schaust jetzt zu.`);
 }
 
+/** Anmelde-Tab offen (z. B. nach einem Fehler): von vorn beginnen */
+function restartLoginTab(id: string, url: string): boolean {
+  const t = tabs.get(id);
+  if (!t) return false;
+  void t.wv.loadURL(url).catch(() => {});
+  activate(id);
+  return true;
+}
+
 function openLogin(): void {
   const id = 'login';
-  if (tabs.has(id)) return activate(id);
+  if (restartLoginTab(id, 'https://www.twitch.tv/login')) return;
   const view = h('section', { class: 'view stream' });
   document.getElementById('views')!.append(view);
   const tab: Tab = {
@@ -500,7 +509,7 @@ function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: bo
 /** Kick-Startseite zum Anmelden (oben rechts „Anmelden“) */
 function openKickLogin(): void {
   const id = 'kicklogin';
-  if (tabs.has(id)) return activate(id);
+  if (restartLoginTab(id, 'https://kick.com/')) return;
   const view = h('section', { class: 'view stream' });
   document.getElementById('views')!.append(view);
   const tab: Tab = {
@@ -4172,7 +4181,7 @@ function syncSettingsForm(): void {
   updateLanguageHint();
   updateTranslatorSettings();
   const acc = document.getElementById('settings-account')!;
-  acc.replaceChildren(
+  acc.replaceChildren(...[
     h('div', { class: 'st-row' },
       h('span', { class: 'st-text' },
         h('span', { class: 'st-title', text: tr('Eigener Kanal') }),
@@ -4197,7 +4206,77 @@ function syncSettingsForm(): void {
             for (const t of tabs.values()) reloadTab(t);
             syncSettingsForm();
           } })
-        : null),
+        : h('span', { class: 'st-btns' },
+            h('button', { class: 'btn small', type: 'button', text: tr('Anmelden'), onclick: () => { closeSettings(); openLogin(); } }),
+            h('button', { class: 'btn small', type: 'button', text: tr('Mit externem Browser …'), onclick: () => toggleExtLogin('twitch') }))),
+    extLoginPanel('twitch'),
+    h('div', { class: 'st-row' },
+      h('span', { class: 'st-text' },
+        h('span', { class: 'st-title', text: tr('Kick-Konto') }),
+        h('span', { class: 'st-desc', text: state.kickAuth ? tr('Angemeldet') : tr('Nicht angemeldet') })),
+      h('span', { class: 'st-btns' },
+        state.kickAuth
+          ? h('button', { class: 'btn small danger', type: 'button', text: tr('Abmelden'), onclick: async () => {
+              if (!confirm(tr('Bei Kick abmelden?'))) return;
+              await api.kickLogout();
+              for (const t of tabs.values()) if (t.kind === 'kick') reloadTab(t);
+              syncSettingsForm();
+            } })
+          : h('button', { class: 'btn small', type: 'button', text: tr('Anmelden'), onclick: () => { closeSettings(); openKickLogin(); } }),
+        h('button', { class: 'btn small', type: 'button', text: tr('Mit externem Browser …'), onclick: () => toggleExtLogin('kick') }))),
+    extLoginPanel('kick'),
+  ].filter((x): x is HTMLElement => !!x));
+}
+
+// ---------- Anmeldung über den externen Browser ----------
+
+let extLoginOpen: 'twitch' | 'kick' | null = null;
+
+function toggleExtLogin(p: 'twitch' | 'kick'): void {
+  extLoginOpen = extLoginOpen === p ? null : p;
+  syncSettingsForm();
+}
+
+function closeSettings(): void {
+  const d = document.getElementById('settings') as HTMLDialogElement | null;
+  if (d?.open) d.close();
+}
+
+/** Anleitung + Eingabefeld: Anmelde-Cookie aus dem normalen Browser übernehmen */
+function extLoginPanel(p: 'twitch' | 'kick'): HTMLElement | null {
+  if (extLoginOpen !== p) return null;
+  const site = p === 'kick' ? 'https://kick.com/' : 'https://www.twitch.tv/login';
+  const cookie = p === 'kick' ? 'session_token' : 'auth-token';
+  const domain = p === 'kick' ? 'https://kick.com' : 'https://www.twitch.tv';
+  const input = h('input', { type: 'password', placeholder: tr`Wert von ${cookie} einfügen`, spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const msg = h('p', { class: 'ext-msg muted ext-note' });
+  const apply = h('button', { class: 'btn small primary', type: 'button', text: tr('Übernehmen') }) as HTMLButtonElement;
+  apply.addEventListener('click', async () => {
+    if (!input.value.trim()) return;
+    apply.disabled = true;
+    msg.textContent = tr('Wird geprüft …');
+    try {
+      const r = await api.importLogin(p, input.value);
+      if (!r.ok) { msg.textContent = r.error ?? tr('Ging nicht.'); return; }
+      input.value = '';
+      extLoginOpen = null;
+      toast(r.user ? tr`Angemeldet als ${r.user}.` : tr('Anmeldung übernommen.'));
+      for (const t of tabs.values()) if (p === 'kick' ? t.kind === 'kick' : t.kind === 'stream') reloadTab(t);
+      closeTab(p === 'kick' ? 'kicklogin' : 'login');
+      syncSettingsForm();
+    } finally {
+      apply.disabled = false;
+    }
+  });
+  return h('div', { class: 'ext-login' },
+    h('ol', {},
+      h('li', {}, tr('Im normalen Browser anmelden (dort geht auch „Mit Google anmelden“): '),
+        h('button', { class: 'link-btn', type: 'button', text: p === 'kick' ? tr('kick.com öffnen') : tr('twitch.tv öffnen'), onclick: () => void api.openExternal(site) })),
+      h('li', { text: tr`Auf der Seite F12 drücken → Reiter „Anwendung“ (Chrome/Edge) bzw. „Web-Speicher“ (Firefox) → Cookies → ${domain}.` }),
+      h('li', { text: tr`Beim Eintrag ${cookie} den Wert kopieren und hier einfügen:` })),
+    h('div', { class: 'test-row' }, input, apply),
+    msg,
+    h('p', { class: 'muted ext-note', text: tr('Der Wert ist dein Login – gib ihn niemandem weiter. Kanalwache speichert ihn nur in seiner eigenen Browser-Sitzung auf deinem PC.') }),
   );
 }
 

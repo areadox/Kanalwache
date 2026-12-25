@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('kanalwache', {
   kickUpdate: (slug: string, patch: unknown) => ipcRenderer.invoke('kick-update', slug, patch),
   kickMove: (slug: string, dir: number) => ipcRenderer.invoke('kick-move', slug, dir),
   kickLogout: () => ipcRenderer.invoke('kick-logout'),
+  importLogin: (platform: string, value: string) => ipcRenderer.invoke('import-login', platform, value),
   removeChannel: (login: string) => ipcRenderer.invoke('remove-channel', login),
   updateChannel: (login: string, patch: unknown) => ipcRenderer.invoke('update-channel', login, patch),
   moveChannel: (login: string, dir: number) => ipcRenderer.invoke('move-channel', login, dir),

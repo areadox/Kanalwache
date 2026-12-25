@@ -29,6 +29,9 @@ export function tr(text: string | TemplateStringsArray, ...values: unknown[]): s
 
 const EN: Record<string, string> = {
   '{0} ist live auf Kick': '{0} is live on Kick',
+  'Bitte nur den Wert des Cookies einfügen.': 'Please paste only the value of the cookie.',
+  'Twitch nimmt diesen Wert nicht an – richtigen Cookie (auth-token) kopiert?': 'Twitch does not accept this value – did you copy the right cookie (auth-token)?',
+  'Kick nimmt diesen Wert nicht an – richtigen Cookie (session_token) kopiert?': 'Kick does not accept this value – did you copy the right cookie (session_token)?',
   'Kick: {0}': 'Kick: {0}',
   'Das sieht nicht nach einem Kick-Kanalnamen aus.': 'That does not look like a Kick channel name.',
   'Diesen Kanal gibt es bei Kick nicht.': 'This channel does not exist on Kick.',

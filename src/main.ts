@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, session, shell, Tray, webContents } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, session, shell, Tray, webContents } from 'electron';
 import { RecordingFiles } from './recorder';
 import { currentLanguage, locale, setLanguage, tr } from './i18n';
 import { extractRaidTarget } from './raid';
@@ -1070,7 +1070,66 @@ async function addKick(input: unknown): Promise<{ ok: boolean; error?: string }>
   return { ok: true };
 }
 
+/**
+ * Anmeldung über den externen Browser: Du meldest dich in deinem normalen Browser an (dort klappt auch
+ * „Mit Google anmelden“) und kopierst den Anmelde-Cookie in Kanalwache. Kanalwache prüft ihn und legt ihn
+ * in seiner eigenen Sitzung ab – danach bist du in Kanalwache genauso angemeldet.
+ */
+async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boolean; error?: string; user?: string }> {
+  const value = typeof raw === 'string' ? raw.trim().replace(/^["']|["']$/g, '').replace(/^(session_token|auth-token)\s*[=:]\s*/i, '') : '';
+  if (!value || /\s/.test(value) || value.length > 4096) return { ok: false, error: tr('Bitte nur den Wert des Cookies einfügen.') };
+  const ses = session.fromPartition(PARTITION);
+  const expirationDate = Math.floor(Date.now() / 1000) + 180 * 24 * 3600;
+
+  if (platform === 'twitch') {
+    // Token bei Twitch prüfen und den Benutzernamen holen
+    let info: { login?: string; user_id?: string } | null = null;
+    try {
+      const res = await net.fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: `OAuth ${value}` } });
+      if (res.status === 401) return { ok: false, error: tr('Twitch nimmt diesen Wert nicht an – richtigen Cookie (auth-token) kopiert?') };
+      if (!res.ok) return { ok: false, error: tr`Twitch antwortet mit HTTP ${res.status}` };
+      info = (await res.json()) as { login?: string; user_id?: string };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+    const login = (info?.login ?? '').toLowerCase();
+    if (!login) return { ok: false, error: tr('Twitch nimmt diesen Wert nicht an – richtigen Cookie (auth-token) kopiert?') };
+    const base = { url: 'https://www.twitch.tv', domain: '.twitch.tv', path: '/', secure: true, sameSite: 'no_restriction' as const, expirationDate };
+    const twilight = { authToken: value, displayName: login, id: info?.user_id ?? '', login, roles: { isStaff: false }, version: 2 };
+    for (const [name, v] of [['auth-token', value], ['login', login], ['name', login], ['persistent', `${info?.user_id ?? ''}%3A%3A${value}`], ['twilight-user', encodeURIComponent(JSON.stringify(twilight))]] as const) {
+      await ses.cookies.set({ ...base, name, value: v }).catch(() => {});
+    }
+    await refreshAuth();
+    return { ok: true, user: login };
+  }
+
+  if (platform === 'kick') {
+    await ses.cookies.set({ url: 'https://kick.com', domain: '.kick.com', path: '/', name: 'session_token', value, secure: true, sameSite: 'lax', expirationDate }).catch(() => {});
+    // Prüfen, ob Kick den Wert annimmt (Kicks Webseite schickt ihn als Bearer-Token)
+    let user: string | undefined;
+    try {
+      const res = await ses.fetch('https://kick.com/api/v1/user', {
+        credentials: 'include',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${decodeURIComponent(value)}` },
+      });
+      if (res.status === 401) {
+        await ses.cookies.remove('https://kick.com/', 'session_token').catch(() => {});
+        return { ok: false, error: tr('Kick nimmt diesen Wert nicht an – richtigen Cookie (session_token) kopiert?') };
+      }
+      const text = await res.text();
+      if (res.ok && /^\s*\{/.test(text)) user = JSON.parse(text)?.username;
+    } catch {
+      // Prüfung nicht möglich (z. B. Cloudflare) – Cookie bleibt trotzdem gesetzt
+    }
+    await refreshKickAuth();
+    return { ok: true, user };
+  }
+  return { ok: false, error: tr('Ungültige Anfrage.') };
+}
+
 function registerIpc(): void {
+  ipcMain.handle('import-login', (_e, platform: unknown, value: unknown) => importLogin(platform, value));
+
   ipcMain.handle('get-state', () => buildState());
 
   ipcMain.handle('add-channel', async (_e, input: unknown) => {
