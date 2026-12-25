@@ -21,6 +21,36 @@ const TWITCH_URL_RE = /^https:\/\/([a-z0-9-]+\.)*twitch\.tv(\/|$)/i;
 const KICK_URL_RE = /^https:\/\/([a-z0-9-]+\.)*kick\.com(\/|$)/i;
 /** Seiten, die in Kanalwache selbst angezeigt werden dürfen */
 const allowedUrl = (url: string) => TWITCH_URL_RE.test(url) || KICK_URL_RE.test(url);
+
+/**
+ * „Mit Google anmelden“: Google sperrt eingebettete Browser („Dieser Browser oder diese App ist unter Umständen
+ * nicht sicher“). Versuch: Auf Googles Anmeldeseiten gibt sich Kanalwache als Firefox aus und schickt keine
+ * Chromium-Kennungen (Client Hints) mit. Ob Google das durchgehen lässt, entscheidet Google.
+ */
+const GOOGLE_AUTH_RE = /^https:\/\/accounts\.google\.[a-z.]+(\/|$)/i;
+const FIREFOX_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0';
+
+function setupGoogleLogin(ses: Electron.Session): void {
+  ses.webRequest.onBeforeSendHeaders({ urls: ['https://accounts.google.com/*', 'https://accounts.google.de/*'] }, (details, cb) => {
+    const headers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(details.requestHeaders)) {
+      if (/^sec-ch-ua/i.test(k)) continue;
+      headers[k] = v;
+    }
+    headers['User-Agent'] = FIREFOX_UA;
+    cb({ requestHeaders: headers });
+  });
+}
+
+/** Für Googles Anmeldeseiten auch navigator.userAgent auf Firefox stellen, danach wieder zurück */
+function attachGoogleUa(contents: Electron.WebContents, normalUa: string): void {
+  const apply = (url: string) => {
+    const want = GOOGLE_AUTH_RE.test(url) ? FIREFOX_UA : normalUa;
+    if (contents.getUserAgent() !== want) contents.setUserAgent(want);
+  };
+  contents.on('did-start-navigation', (d) => { if (d.isMainFrame) apply(d.url); });
+  contents.on('will-redirect', (d) => { if (d.isMainFrame) apply(d.url); });
+}
 const startHidden = process.argv.includes('--hidden');
 
 let win: BrowserWindow | null = null;
@@ -534,7 +564,10 @@ async function init(): Promise<void> {
     if (cookie.domain?.includes('kick.com') && KICK_AUTH_COOKIES.includes(cookie.name)) void refreshKickAuth();
   });
 
+  setupGoogleLogin(ses);
   app.on('web-contents-created', (_e, contents) => {
+    // Gilt für Tabs und für Anmelde-Fenster (Popups)
+    if (contents.getType() === 'webview' || contents.getType() === 'window') attachGoogleUa(contents, ses.getUserAgent());
     if (contents.getType() !== 'webview') return;
     // Tastenkürzel auch dann, wenn Player oder Chat den Fokus haben
     contents.on('before-input-event', (e, input) => {
@@ -545,8 +578,8 @@ async function init(): Promise<void> {
     });
     attachContextMenu(contents);
     contents.setWindowOpenHandler(({ url }) => {
-      if (allowedUrl(url)) {
-        // Twitch-/Kick-Popups (z. B. Chat-Popout) im selben Login-Kontext öffnen.
+      if (allowedUrl(url) || GOOGLE_AUTH_RE.test(url)) {
+        // Twitch-/Kick-Popups und Googles Anmeldefenster (z. B. Chat-Popout) im selben Login-Kontext öffnen.
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {

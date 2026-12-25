@@ -321,7 +321,7 @@ The cogwheel at the bottom left opens the settings: the sections on the left (St
 - The live status comes from the same interface that twitch.tv itself uses – no API key of your own is needed. If it fails, Kanalwache evaluates the channel page directly.
 - You watch each channel exactly once, with your real account. Kanalwache does not generate any additional viewers.
 - For the chat, Kanalwache uses your Twitch login from the app. If it is not accepted for this, Kanalwache keeps reading anonymously; taking part is then only possible after signing out and in again.
-- Google often blocks "Sign in with Google" in embedded windows. In that case sign in with your Twitch user name and password.
+- Google often blocks "Sign in with Google" (on Twitch and Kick) in embedded windows ("This browser or app may not be secure"). Kanalwache therefore identifies itself as Firefox on Google's sign-in pages – whether Google accepts that is up to Google. If it does not work, sign in with user name/e-mail and password. If you have no password because the account was created via Google, you can set one on the site via "Forgot password".
 
 ## Releases
 

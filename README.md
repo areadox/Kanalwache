@@ -321,7 +321,7 @@ Das Zahnrad unten links öffnet die Einstellungen: links die Bereiche (Streams &
 - Der Live-Status kommt über dieselbe Schnittstelle, die auch twitch.tv selbst nutzt – dafür ist kein eigener API-Schlüssel nötig. Fällt sie aus, wertet Kanalwache die Kanalseite direkt aus.
 - Jeder Kanal wird von dir genau einmal mit deinem echten Account angeschaut. Kanalwache erzeugt keine zusätzlichen Zuschauer.
 - Für den Chat nutzt Kanalwache deinen Twitch-Login aus der App. Wird er dafür nicht angenommen, liest Kanalwache anonym weiter mit; Teilnehmen geht dann erst nach Ab- und wieder Anmelden.
-- „Mit Google anmelden“ blockiert Google in eingebetteten Fenstern oft. Melde dich dann mit Twitch-Benutzername und Passwort an.
+- „Mit Google anmelden“ (bei Twitch und Kick) blockiert Google in eingebetteten Fenstern oft („Dieser Browser oder diese App ist unter Umständen nicht sicher“). Kanalwache gibt sich auf Googles Anmeldeseiten deshalb als Firefox aus – ob Google das durchgehen lässt, entscheidet Google. Klappt es nicht, melde dich mit Benutzername/E-Mail und Passwort an. Hast du kein Passwort, weil das Konto über Google angelegt wurde, kannst du auf der Seite über „Passwort vergessen“ eins festlegen.
 
 ## Releases
 
