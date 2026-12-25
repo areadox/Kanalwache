@@ -2785,7 +2785,7 @@ function renderKick(): void {
     state.kickAuth
       ? h('span', { class: 'kick-auth ok', title: tr('Mit deinem Kick-Account angemeldet – du kannst im Kick-Chat schreiben.') },
           h('span', { class: 'auth-dot' }), tr('Bei Kick angemeldet'),
-          h('button', { type: 'button', class: 'link-btn', text: tr('Abmelden'), onclick: () => { if (confirm(tr('Bei Kick abmelden?'))) void api.kickLogout(); } }))
+          h('button', { type: 'button', class: 'link-btn', text: tr('Abmelden'), onclick: () => { if (confirm(tr('Bei Kick abmelden?'))) void resetKickLogin(true); } }))
       : h('button', { type: 'button', class: 'link-btn', text: tr('Bei Kick anmelden (zum Chatten)'), onclick: openKickLogin }),
   );
 }
@@ -4264,14 +4264,26 @@ function syncSettingsForm(): void {
         state.kickAuth
           ? h('button', { class: 'btn small danger', type: 'button', text: tr('Abmelden'), onclick: async () => {
               if (!confirm(tr('Bei Kick abmelden?'))) return;
-              await api.kickLogout();
-              for (const t of tabs.values()) if (t.kind === 'kick') reloadTab(t);
-              syncSettingsForm();
+              await resetKickLogin(true);
             } })
           : h('button', { class: 'btn small', type: 'button', text: tr('Anmelden'), onclick: () => { closeSettings(); openKickLogin(); } }),
-        h('button', { class: 'btn small', type: 'button', text: tr('Mit externem Browser …'), onclick: () => toggleExtLogin('kick') }))),
+        h('button', { class: 'btn small', type: 'button', text: tr('Mit externem Browser …'), onclick: () => toggleExtLogin('kick') }),
+        state.kickAuth ? null : h('button', {
+          class: 'btn small', type: 'button', text: tr('Zurücksetzen'),
+          title: tr('Löscht alle Kick- und Google-Anmeldedaten in Kanalwache – hilft, wenn eine Anmeldung hängt'),
+          onclick: () => void resetKickLogin(),
+        }))),
     extLoginPanel('kick'),
   ].filter((x): x is HTMLElement => !!x));
+}
+
+/** Kick-Anmeldung komplett zurücksetzen (auch hängende „Mit Google anmelden“-Versuche) */
+async function resetKickLogin(quiet = false): Promise<void> {
+  await api.kickLogout();
+  closeTab('kicklogin');
+  for (const t of tabs.values()) if (t.kind === 'kick') reloadTab(t);
+  if (!quiet) toast(tr('Kick-Anmeldung zurückgesetzt – „Anmelden“ startet sie neu.'));
+  syncSettingsForm();
 }
 
 // ---------- Anmeldung über den externen Browser ----------

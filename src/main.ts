@@ -1172,13 +1172,26 @@ function registerIpc(): void {
     saveAndPush(false);
   });
 
+  // Kick-Anmeldung komplett zurücksetzen: alle Daten von kick.com (Cookies, Speicher, Cache) und die
+  // Google-Anmeldedaten in Kanalwache – sonst hängt ein abgebrochenes „Mit Google anmelden“ fest.
   ipcMain.handle('kick-logout', async () => {
     const ses = session.fromPartition(PARTITION);
-    const cookies = await ses.cookies.get({ url: 'https://kick.com' }).catch(() => [] as Electron.Cookie[]);
+    // offene Anmelde-Fenster (Kick/Google) schließen
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (w === win || w.isDestroyed()) continue;
+      const u = w.webContents.getURL();
+      if (GOOGLE_AUTH_RE.test(u) || KICK_URL_RE.test(u) || /google\./i.test(u)) w.destroy();
+    }
+    for (const origin of ['https://kick.com', 'https://www.kick.com', 'https://player.kick.com', 'https://id.kick.com', 'https://accounts.google.com', 'https://accounts.google.de']) {
+      await ses.clearStorageData({ origin }).catch(() => {});
+    }
+    const cookies = await ses.cookies.get({}).catch(() => [] as Electron.Cookie[]);
     for (const c of cookies) {
-      const host = (c.domain ?? 'kick.com').replace(/^\./, '');
+      const host = (c.domain ?? '').replace(/^\./, '');
+      if (!/(^|\.)kick\.com$/i.test(host) && !/(^|\.)google\.[a-z.]+$/i.test(host)) continue;
       await ses.cookies.remove(`https://${host}${c.path ?? '/'}`, c.name).catch(() => {});
     }
+    await ses.cookies.flushStore().catch(() => {});
     await refreshKickAuth();
   });
 

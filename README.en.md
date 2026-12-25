@@ -322,7 +322,7 @@ The cogwheel at the bottom left opens the settings: the sections on the left (St
 - You watch each channel exactly once, with your real account. Kanalwache does not generate any additional viewers.
 - For the chat, Kanalwache uses your Twitch login from the app. If it is not accepted for this, Kanalwache keeps reading anonymously; taking part is then only possible after signing out and in again.
 - Google often blocks "Sign in with Google" (on Twitch and Kick) in embedded windows ("This browser or app may not be secure"). Kanalwache therefore identifies itself as Firefox on Google's sign-in pages – whether Google accepts that is up to Google. If it does not work, sign in with user name/e-mail and password. Or log in **with the external browser**: Settings → *Account & channels* → **With external browser …** next to the Twitch or Kick account. Log in in your normal browser there (Google works there), then press F12, copy the value of `auth-token` (Twitch) or `session_token` (Kick) under Cookies and paste it into Kanalwache. Kanalwache checks it and is then logged in. The value is your login – never give it to anyone.
-- If a login went wrong, clicking **Log in** again starts it over. If you have no password because the account was created via Google, you can set one on the site via "Forgot password".
+- If a login went wrong, clicking **Log in** again starts it over. If the Kick login is stuck (e.g. "Sign in with Google" no longer opens), use Settings → *Account & channels* → Kick account → **Reset**: it deletes all Kick and Google login data in Kanalwache (Twitch stays logged in). If you have no password because the account was created via Google, you can set one on the site via "Forgot password".
 
 ## Releases
 
