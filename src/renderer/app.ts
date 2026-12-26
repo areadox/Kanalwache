@@ -2813,6 +2813,31 @@ function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
   return row;
 }
 
+// ---------- Umschalter Twitch / Kick in der Seitenleiste ----------
+
+type Platform = 'twitch' | 'kick';
+
+function loadPlatform(): Platform {
+  try { return localStorage.getItem('kw-platform') === 'kick' ? 'kick' : 'twitch'; } catch { return 'twitch'; }
+}
+
+function setPlatform(p: Platform): void {
+  document.body.classList.toggle('pf-kick', p === 'kick');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#platform-switch .pf-btn')) {
+    const on = b.dataset.platform === p;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+  try { localStorage.setItem('kw-platform', p); } catch { /* egal */ }
+}
+
+function setupPlatformSwitch(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#platform-switch .pf-btn')) {
+    b.addEventListener('click', () => setPlatform(b.dataset.platform as Platform));
+  }
+  setPlatform(loadPlatform());
+}
+
 function renderKick(): void {
   if (!state) return;
   const list = document.getElementById('kick-list')!;
@@ -2821,6 +2846,7 @@ function renderKick(): void {
   const offline = all.filter((x) => !x.c.status?.live);
   list.replaceChildren(...[...live, ...offline].map(({ c, i }) => kickRow(c, i, state!.kick.length)));
   document.getElementById('kick-live-count')!.textContent = live.length ? `${live.length} live` : '';
+  document.getElementById('pf-kick-live')!.textContent = live.length ? String(live.length) : '';
   document.getElementById('kick-auth')!.replaceChildren(
     state.kickAuth
       ? h('span', { class: 'kick-auth ok', title: tr('Mit deinem Kick-Account angemeldet – du kannst im Kick-Chat schreiben.') },
@@ -2892,6 +2918,7 @@ function renderSidebar(): void {
   else if (q && !order.length) favs.append(h('p', { class: 'muted small', text: tr('Kein Kanal passt zur Suche.') }));
   document.getElementById('btn-follows')!.hidden = !state.auth.loggedIn;
   document.getElementById('live-count')!.textContent = live.length ? `${live.length} live` : '';
+  document.getElementById('pf-twitch-live')!.textContent = live.length ? String(live.length) : '';
 
   // Fußzeile
   const lc = document.getElementById('last-check')!;
@@ -4444,6 +4471,7 @@ async function main(): Promise<void> {
     if (r.ok) input.value = '';
   });
 
+  setupPlatformSwitch();
   const kForm = document.getElementById('kick-form') as HTMLFormElement;
   const kInput = document.getElementById('kick-input') as HTMLInputElement;
   const kErr = document.getElementById('kick-error')!;

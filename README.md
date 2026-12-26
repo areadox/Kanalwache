@@ -24,7 +24,7 @@ Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an
 - **Kanalpunkte**: zeigt den Kontostand und einen **Bonus abholen**-Knopf, sobald der Bonus bereitsteht (siehe unten)
 - **Favoriten** ★ in einer eigenen Leiste unter den Tabs, mit Alt+1–9 und Alt+←/→ schnell durchschalten (siehe unten)
 - **Gefolgte Kanäle übernehmen**: alle Kanäle, denen du folgst, mit einem Klick in die Liste – auf Wunsch laufend abgeglichen (siehe unten)
-- **Kick**: Kick-Kanäle in einem eigenen Abschnitt der Seitenleiste – mit Live-Erkennung, Benachrichtigung, automatischem Zuschauen und Stream-Tab mit Player und Chat (siehe unten)
+- **Kick**: Kick-Kanäle in einer eigenen Liste der Seitenleiste (Umschalter Twitch/Kick) – mit Live-Erkennung, Benachrichtigung, automatischem Zuschauen und Stream-Tab mit Player und Chat (siehe unten)
 - **Clips**: Knopf **Clip** rechts in der zweiten Leiste (oder **Alt+X**) erstellt einen Clip vom laufenden Stream (siehe unten)
 - **Aufnahme**: Streams als Video aufnehmen – nur in Kanälen, in denen du Mod bist (siehe unten)
 - **Raids**: Raidet ein Kanal am Streamende, fragt Kanalwache mit einer Karte nach: mitraiden oder nicht (siehe unten)
@@ -230,7 +230,7 @@ Rechts in der zweiten Leiste steht im Stream-Tab der Knopf **Clip** (bei schmale
 
 ## Kick
 
-Unter den Twitch-Kanälen steht in der Seitenleiste der Abschnitt **Kick**. Dort fügst du Kick-Kanäle mit Namen oder Link hinzu (`kick.com/name`). Eine kick.com-Adresse im normalen Twitch-Feld landet ebenfalls hier.
+Über der Kanalliste in der Seitenleiste schaltest du mit den Knöpfen **Twitch** und **Kick** zwischen deinen Twitch- und Kick-Kanälen um. Die roten Zahlen auf den Knöpfen zeigen, wie viele Kanäle dort gerade live sind; Kanalwache merkt sich die zuletzt gewählte Liste. In der Kick-Liste fügst du Kick-Kanäle mit Namen oder Link hinzu (`kick.com/name`). Eine kick.com-Adresse im normalen Twitch-Feld landet ebenfalls hier.
 
 - **Live-Erkennung** wie bei Twitch: Kick-Kanäle werden im selben Takt geprüft, live zuerst, mit Kategorie, Zuschauern und Laufzeit. Live-Kanäle stehen auch in der **Übersicht** (mit grünem **KICK**-Abzeichen) und im Tray-Menü.
 - Pro Kanal 🔔 **Benachrichtigen** und 👁 **Automatisch zuschauen** – genau wie bei Twitch. Automatisch geöffnete Streams schließen sich, wenn der Stream endet (abschaltbar).

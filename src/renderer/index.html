@@ -22,7 +22,12 @@
       <div id="own"></div>
     </section>
 
-    <section class="block grow">
+    <div id="platform-switch" class="platform-switch" role="tablist" aria-label="Plattform">
+      <button type="button" class="pf-btn" role="tab" data-platform="twitch" title="Twitch-Kanäle"><span class="twitch-logo">T</span><span class="pf-label">Twitch</span><span id="pf-twitch-live" class="pf-live"></span></button>
+      <button type="button" class="pf-btn" role="tab" data-platform="kick" title="Kick-Kanäle"><span class="kick-logo">K</span><span class="pf-label">Kick</span><span id="pf-kick-live" class="pf-live"></span></button>
+    </div>
+
+    <section class="block grow twitch-block">
       <h2>Lieblingskanäle <span id="live-count" class="count"></span></h2>
       <input id="fav-filter" class="fav-filter" placeholder="Kanäle filtern …" spellcheck="false" autocomplete="off" hidden>
       <div id="favorites" class="channel-list"></div>
@@ -35,7 +40,7 @@
     </section>
 
     <section class="block kick-block">
-      <h2><span class="kick-logo">K</span>Kick <span id="kick-live-count" class="count"></span></h2>
+      <h2>Kick-Kanäle <span id="kick-live-count" class="count"></span></h2>
       <div id="kick-list" class="channel-list"></div>
       <form id="kick-form" class="inline-form" autocomplete="off">
         <input id="kick-input" placeholder="Kick-Kanal hinzufügen (Name oder Link)" spellcheck="false">

@@ -24,7 +24,7 @@ Your own Twitch viewer for Windows: your channel and your favourite channels in 
 - **Channel points**: shows the balance and a **Bonus: …** button as soon as the bonus is available (see below)
 - **Favourites** ★ in their own bar below the tabs, quick switching with Alt+1–9 and Alt+←/→ (see below)
 - **Import followed channels**: all the channels you follow, added to the list with one click – kept in sync if you like (see below)
-- **Kick**: Kick channels in their own section of the sidebar – with live detection, notifications, automatic watching and a stream tab with player and chat (see below)
+- **Kick**: Kick channels in their own list in the sidebar (Twitch/Kick switch) – with live detection, notifications, automatic watching and a stream tab with player and chat (see below)
 - **Clips**: the **Clip** button on the right of the second bar (or **Alt+X**) creates a clip of the running stream (see below)
 - **Recording**: record streams as video – only in channels where you are a mod (see below)
 - **Raids**: if a channel raids at the end of its stream, Kanalwache asks you with a card whether you want to join the raid (see below)
@@ -230,7 +230,7 @@ In a stream tab, the **Clip** button is on the right of the second bar (only the
 
 ## Kick
 
-Below the Twitch channels the sidebar has a **Kick** section. Add Kick channels there by name or link (`kick.com/name`). A kick.com address typed into the normal Twitch field ends up here too.
+Above the channel list in the sidebar, the **Twitch** and **Kick** buttons switch between your Twitch and Kick channels. The red numbers on the buttons show how many channels are live there right now; Kanalwache remembers the list you chose last. In the Kick list, add Kick channels there by name or link (`kick.com/name`). A kick.com address typed into the normal Twitch field ends up here too.
 
 - **Live detection** as with Twitch: Kick channels are checked at the same interval, live ones first, with category, viewers and uptime. Live channels also appear in the **Overview** (with a green **KICK** badge) and in the tray menu.
 - Per channel 🔔 **Notify** and 👁 **Watch automatically** – just like Twitch. Automatically opened streams close when the stream ends (can be turned off).

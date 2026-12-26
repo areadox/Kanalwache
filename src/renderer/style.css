@@ -1118,8 +1118,8 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 
 /* ---------- Kick ---------- */
 :root { --kick: #53fc18; --kick-ink: #0b1a05; }
-.kick-block { flex: 0 1 auto; max-height: 40%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.kick-block .channel-list { flex: 0 1 auto; }
+.kick-block { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.kick-block .channel-list { flex: 1; }
 .kick-logo, .kick-tag {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   border-radius: 4px; background: var(--kick); color: var(--kick-ink); font-weight: 900; letter-spacing: 0;
@@ -1150,3 +1150,34 @@ body.sb-collapsed #kick-auth { display: none !important; }
 /* Ganze Twitch-Seite mit Abhol- und Schnellleiste darunter */
 .view.stream.fullpage { display: flex; flex-direction: column; }
 .page-stage { flex: 1; min-height: 0; display: flex; }
+
+/* ---------- Umschalter Twitch / Kick ---------- */
+.platform-switch {
+  display: flex; gap: 2px; margin: 6px 12px 0; padding: 2px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+}
+.pf-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: none;
+  color: var(--muted); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.pf-btn:hover { color: var(--text); }
+.pf-btn.on { background: var(--panel-2); color: var(--text); }
+.pf-btn[data-platform="twitch"].on { box-shadow: inset 0 -2px 0 #9146ff; }
+.pf-btn[data-platform="kick"].on { box-shadow: inset 0 -2px 0 var(--kick); }
+.pf-btn .kick-logo { margin-right: 0; }
+.twitch-logo {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 14px; height: 14px; border-radius: 4px; background: #9146ff; color: #fff; font-size: 10px; font-weight: 900;
+}
+.pf-live {
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--live); color: #fff;
+  font-size: 10.5px; line-height: 16px; text-align: center;
+}
+.pf-live:empty { display: none; }
+body:not(.pf-kick) .kick-block,
+body.pf-kick .twitch-block { display: none !important; }
+body.sb-collapsed .platform-switch { flex-direction: column; margin: 4px 6px 0; }
+body.sb-collapsed .pf-label { display: none; }
+body.sb-collapsed .pf-btn { padding: 0; gap: 3px; }
+body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; }
