@@ -18,6 +18,8 @@ interface ChannelView {
   notify: boolean;
   openAsMod: boolean;
   fromFollows: boolean;
+  /** Ganze Seite statt Player und Chat nur für diesen Kanal (null/fehlt = wie in den Einstellungen) */
+  fullPage?: boolean | null;
   status: ChannelStatus | null;
 }
 
@@ -199,12 +201,12 @@ interface KanalwacheApi {
   addChannel(login: string): Promise<Result>;
   kickAdd(input: string): Promise<Result>;
   kickRemove(slug: string): Promise<void>;
-  kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify'>>): Promise<void>;
+  kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'fullPage'>>): Promise<void>;
   kickMove(slug: string, dir: -1 | 1): Promise<void>;
   kickLogout(): Promise<void>;
   importLogin(platform: 'twitch' | 'kick', value: string): Promise<{ ok: boolean; error?: string; user?: string }>;
   removeChannel(login: string): Promise<void>;
-  updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'openAsMod'>>): Promise<void>;
+  updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'openAsMod' | 'fullPage'>>): Promise<void>;
   moveChannel(login: string, dir: -1 | 1): Promise<void>;
   setOwn(login: string | null): Promise<Result>;
   updateSettings(patch: Partial<AppSettings>): Promise<void>;
@@ -269,8 +271,7 @@ interface WebviewEl extends HTMLElement {
   goBack(): void;
   getURL(): string;
   executeJavaScript(code: string, userGesture?: boolean): Promise<unknown>;
-  loadURL(url: string, options?: { extraHeaders?: string }): Promise<void>;
-  clearHistory(): void;
+  loadURL(url: string): Promise<void>;
   insertCSS(css: string): Promise<string>;
   getWebContentsId(): number;
 }

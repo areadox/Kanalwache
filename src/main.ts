@@ -1015,7 +1015,7 @@ function openChannel(login: string, auto: boolean): void {
 
 // ---------- Zustand für die Oberfläche ----------
 
-function view(cfg: { login: string; autoOpen: boolean; notify: boolean; openAsMod: boolean; fromFollows: boolean }) {
+function view(cfg: { login: string; autoOpen: boolean; notify: boolean; openAsMod: boolean; fromFollows: boolean; fullPage?: boolean | null }) {
   return { ...cfg, status: statuses.get(cfg.login) ?? null };
 }
 
@@ -1159,6 +1159,7 @@ function registerIpc(): void {
     const p = patch as Record<string, unknown>;
     if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
     if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+    if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
     saveAndPush(false);
     if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
   });
@@ -1245,6 +1246,7 @@ function registerIpc(): void {
     if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
     if (typeof p.notify === 'boolean') cfg.notify = p.notify;
     if (typeof p.openAsMod === 'boolean') cfg.openAsMod = p.openAsMod;
+    if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
     saveAndPush(false);
     // Neu auf „automatisch zuschauen“ gestellt und der Kanal ist gerade live: sofort öffnen.
     if (p.autoOpen === true && statuses.get(cfg.login)?.live) openChannel(cfg.login, true);

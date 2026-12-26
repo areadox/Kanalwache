@@ -10,13 +10,14 @@ Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an
 
 - **Mein Kanal** und **Lieblingskanäle** in der Seitenleiste, live zuerst (nach Zuschauerzahl sortiert), mit Spiel, Zuschauern und Laufzeit
 - **Kanalliste verstellbar**: am rechten Rand der Liste ziehen macht sie breiter oder schmaler (Doppelklick: Standardbreite); der Pfeil oben neben „Kanalwache“ – oder ganz schmal ziehen – klappt sie auf die Kanalbilder ein. Breite und Zustand werden gemerkt.
-- **Kanal-Einstellungen unter dem Kanal**: fährst du mit der Maus über einen Kanal, erscheinen seine Knöpfe (Glocke, Stern, Auge, Mod-Ansicht, Reihenfolge, Entfernen) in einer eigenen Zeile darunter – Name und Spiel bleiben sichtbar. Eingeschaltete Glocke, Auge und Mod-Ansicht zeigt die Zeile als kleine Symbole an (bei schmaler Liste nur beim Drüberfahren).
+- **Kanal-Einstellungen unter dem Kanal**: fährst du mit der Maus über einen Kanal, erscheinen seine Knöpfe (Glocke, Stern, Auge, ganze Seite, Mod-Ansicht, Reihenfolge, Entfernen) in einer eigenen Zeile darunter – Name und Spiel bleiben sichtbar. Eingeschaltete Glocke, Auge und Mod-Ansicht zeigt die Zeile als kleine Symbole an (bei schmaler Liste nur beim Drüberfahren).
 - **Übersicht** mit Vorschaubildern aller Kanäle, die gerade live sind
 - **Streams in Tabs** – nur Player und Chat nebeneinander (Chat-Breite verstellbar, Chat ausblendbar), mehrere Kanäle gleichzeitig; wahlweise die ganze Twitch-Seite
 - **Einmal anmelden**, Login bleibt gespeichert
-- Pro Kanal zwei Schalter:
+- Pro Kanal diese Schalter:
   - 🔔 **Benachrichtigen**, wenn der Kanal live geht (Klick auf die Benachrichtigung öffnet den Stream)
   - 👁 **Automatisch zuschauen**: Stream öffnet sich von selbst, wenn der Kanal live geht – auch beim Start der App, wenn er schon läuft
+  - 🌐 **Ganze Twitch-Seite** nur für diesen Kanal statt Player und Chat – und mit einem weiteren Klick wieder zurück. Ein offener Tab des Kanals lädt beim Umschalten neu. Geht auch per Rechtsklick auf den Tab und bei Kick-Kanälen (ganze Kick-Seite).
 - Automatisch geöffnete Streams starten stumm (abschaltbar) und schließen sich, wenn der Stream endet (abschaltbar)
 - Läuft im **Infobereich** weiter, wenn das Fenster geschlossen wird; Tray-Menü zeigt, wer gerade live ist
 - Optional **Autostart mit Windows** (startet versteckt im Infobereich)
@@ -28,7 +29,7 @@ Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an
 - **Clips**: Knopf **Clip** rechts in der zweiten Leiste (oder **Alt+X**) erstellt einen Clip vom laufenden Stream (siehe unten)
 - **Aufnahme**: Streams als Video aufnehmen – nur in Kanälen, in denen du Mod bist (siehe unten)
 - **Raids**: Raidet ein Kanal am Streamende, fragt Kanalwache mit einer Karte nach: mitraiden oder nicht (siehe unten)
-- **Twitch-Startseite**: der Tab **Twitch** (oben neben *Drops*) zeigt twitch.tv selbst – mit Twitchs eigenen Empfehlungen, Kategorien und Suche. Klickst du dort einen Kanal an, öffnet er sich als Stream-Tab in Kanalwache, die Startseite bleibt stehen. Der Ton der Startseite ist stumm. Oben: Zurück, Startseite, Neu laden, im Browser öffnen – und der Umschalter **Startseite / Gefolgt**: *Gefolgt* zeigt Twitchs Seite mit den Kanälen, denen du folgst. Bei jedem Umschalten wird die Seite frisch geladen; Kanalwache merkt sich die Auswahl.
+- **Twitch-Startseite**: der Tab **Twitch** (oben neben *Drops*) zeigt twitch.tv selbst – mit Twitchs eigenen Empfehlungen, Kategorien und Suche. Klickst du dort einen Kanal an, öffnet er sich als Stream-Tab in Kanalwache, die Startseite bleibt stehen. Der Ton der Startseite ist stumm. Oben: Zurück, Startseite, Neu laden, im Browser öffnen.
 - **Zuschauerserie**: 🔥 mit Zahl am Kanal = so viele Streams hast du dort in Folge geschaut (Twitchs „Watch Streak“). Wird alle 20 Minuten bei Twitch abgefragt; abschaltbar unter Einstellungen → *Zuschauerserie*. Twitch dokumentiert diese Angabe nicht – fehlt das 🔥, obwohl du eine Serie hast, liefert Twitch sie gerade nicht.
 - **Drops**: zeigt dein Drop-Inventar, meldet fertige Drops und bietet einen **Drop abholen**-Knopf (siehe unten)
 - **Twitch-Benachrichtigungen**: die Meldungen aus Twitchs Glocke direkt in Kanalwache (siehe unten)

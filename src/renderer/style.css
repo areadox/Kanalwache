@@ -1181,4 +1181,3 @@ body.sb-collapsed .platform-switch { flex-direction: column; margin: 4px 6px 0; 
 body.sb-collapsed .pf-label { display: none; }
 body.sb-collapsed .pf-btn { padding: 0; gap: 3px; }
 body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; }
-.tw-seg { margin-left: 8px; }

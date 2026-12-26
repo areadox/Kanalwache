@@ -231,8 +231,35 @@ function applyChatLayout(): void {
   views.classList.toggle('chat-hidden', chatHidden);
 }
 
+/** Ganze Seite statt Player und Chat – Einstellung des Kanals, sonst die allgemeine */
+function channelWantsPage(c: ChannelView | undefined): boolean {
+  return c?.fullPage ?? !!state?.settings.fullPage;
+}
+
+function wantsPage(t: Tab): boolean {
+  return channelWantsPage(tabChannel(t));
+}
+
+/** Umschalter in der Kanalliste: ganze Seite ↔ Player und Chat (offener Tab lädt dabei neu) */
+function togglePageFor(c: ChannelView, kick: boolean): void {
+  const next = !channelWantsPage(c);
+  // gleich wie die allgemeine Einstellung → wieder „wie in den Einstellungen“ (null)
+  const value = next === !!state?.settings.fullPage ? null : next;
+  if (kick) void api.kickUpdate(c.login, { fullPage: value });
+  else void api.updateChannel(c.login, { fullPage: value });
+}
+
+function pageButton(c: ChannelView, kick: boolean): HTMLElement {
+  const page = channelWantsPage(c);
+  const site = kick ? 'Kick' : 'Twitch';
+  return iconButton('globe',
+    page ? tr('Wieder Player und Chat zeigen') : tr`Ganze ${site}-Seite zeigen (nur dieser Kanal)`,
+    (e) => { e.stopPropagation(); togglePageFor(c, kick); },
+    page ? 'on' : 'off hover-only');
+}
+
 function isCompact(t: Tab): boolean {
-  return t.kind === 'stream' && t.mode === 'viewer' && !state?.settings.fullPage;
+  return t.kind === 'stream' && t.mode === 'viewer' && !wantsPage(t);
 }
 
 function playerUrl(login: string): string {
@@ -396,7 +423,7 @@ function buildTabContent(t: Tab): void {
   };
   if (t.kind === 'kick' && t.kick) {
     const slug = t.kick;
-    if (state?.settings.fullPage) {
+    if (wantsPage(t)) {
       t.wv = createWebview(`https://kick.com/${slug}`, onPlayerReady);
       t.chat = null;
       t.view.className = 'view stream kick' + (t.id === activeId ? ' active' : '');
@@ -873,7 +900,7 @@ function renderTabBar(): void {
                 : tr('Kanalpunkte – erscheinen, sobald der Chat geladen ist (nur wenn der Kanal Kanalpunkte nutzt und du angemeldet bist)'),
             }, icon('coin'), h('span', { text: active.balance ?? '–' }))
           : null,
-        isCompact(active) || (active.kind === 'kick' && !state?.settings.fullPage)
+        isCompact(active) || (active.kind === 'kick' && !wantsPage(active))
           ? iconButton('chat', chatHidden ? tr('Chat einblenden') : tr('Chat ausblenden'), () => {
               chatHidden = !chatHidden;
               try { localStorage.setItem('kw.chatHidden', chatHidden ? '1' : '0'); } catch { /* egal */ }
@@ -892,7 +919,7 @@ function renderTabBar(): void {
             h('span', { class: active.rec ? 'rec-square' : 'rec-dot' }),
             h('span', { 'data-rec-tick': active.id, text: active.rec ? recLabel(active.rec) : active.recStarting ? tr('Startet …') : tr('Aufnehmen') }))
           : null,
-        active.kind === 'kick' && !state?.settings.fullPage
+        active.kind === 'kick' && !wantsPage(active)
           ? h('button', {
               type: 'button',
               class: `clip-btn${active.kickPage ? ' on' : ''}`,
@@ -2024,6 +2051,10 @@ function showTabMenu(t: Tab, x: number, y: number): void {
       label: singleAudio() && t.id !== audioTabId ? tr('Ton hierher holen') : muted ? tr('Ton einschalten') : tr('Stumm schalten'),
       icon: (muted ? 'volume' : 'mute') as keyof typeof ICONS, hint: tr('Strg+M'), onClick: () => toggleMute(t),
     }] : []),
+    ...(isMedia(t) && t.mode === 'viewer' && !t.rec && tabChannel(t) ? [{
+      label: wantsPage(t) ? tr('Player und Chat zeigen') : t.kind === 'kick' ? tr('Ganze Kick-Seite zeigen') : tr('Ganze Twitch-Seite zeigen'),
+      icon: 'globe' as keyof typeof ICONS, onClick: () => togglePageFor(tabChannel(t)!, t.kind === 'kick'),
+    }] : []),
     { label: tr('Im Browser öffnen'), icon: 'external', onClick: () => openTabExternal(t) },
     ...(t.kind === 'stream' && t.login && channelByLogin(t.login)
       ? [{ label: isStarred(t.login) ? tr('Aus den Favoriten entfernen') : tr('Zu den Favoriten'), icon: 'star' as keyof typeof ICONS, hint: tr('Strg+D'), onClick: () => toggleStar(t.login!) }]
@@ -2736,6 +2767,7 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
     h('span', { class: 'channel-flags' },
       c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
       c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null,
+      !opts.own && channelWantsPage(c) ? h('span', { class: 'flag', title: tr('Zeigt die ganze Twitch-Seite') }, icon('globe')) : null,
       isMod(c.login) && c.openAsMod ? h('span', { class: 'flag mod', title: tr('Öffnet gleich die Mod-Ansicht') }, icon('shield')) : null),
     s?.live ? h('span', { class: 'viewers', text: fmtViewers(s.viewers) }) : null,
     h('div', { class: 'channel-actions' },
@@ -2751,6 +2783,7 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
         e.stopPropagation();
         void api.updateChannel(c.login, { autoOpen: !c.autoOpen });
       }, c.autoOpen ? 'on' : 'off'),
+      opts.own ? null : pageButton(c, false),
       isMod(c.login)
         ? iconButton('shield', c.openAsMod ? tr('Beim Live-Gehen normal öffnen') : tr('Beim Live-Gehen gleich die Mod-Ansicht öffnen'), (e) => {
             e.stopPropagation();
@@ -2790,7 +2823,8 @@ function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
       h('span', { class: 'channel-sub' }, sub)),
     h('span', { class: 'channel-flags' },
       c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
-      c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null),
+      c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null,
+      channelWantsPage(c) ? h('span', { class: 'flag', title: tr('Zeigt die ganze Kick-Seite') }, icon('globe')) : null),
     s?.live ? h('span', { class: 'viewers', text: fmtViewers(s.viewers) }) : null,
     h('div', { class: 'channel-actions' },
       iconButton('bell', c.notify ? tr('Benachrichtigung aus') : tr('Benachrichtigen, wenn live'), (e) => {
@@ -2801,6 +2835,7 @@ function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
         e.stopPropagation();
         void api.kickUpdate(c.login, { autoOpen: !c.autoOpen });
       }, c.autoOpen ? 'on' : 'off'),
+      pageButton(c, true),
       index > 0 ? iconButton('up', tr('Nach oben'), (e) => { e.stopPropagation(); void api.kickMove(c.login, -1); }, 'hover-only') : null,
       index < count - 1 ? iconButton('down', tr('Nach unten'), (e) => { e.stopPropagation(); void api.kickMove(c.login, 1); }, 'hover-only') : null,
       iconButton('trash', tr('Entfernen'), (e) => {
@@ -3078,29 +3113,7 @@ function kickCard(c: ChannelView): HTMLElement {
 // ---------- Twitch-Startseite ----------
 
 const TWITCH_HOME = 'https://www.twitch.tv/';
-const TWITCH_FOLLOWING = 'https://www.twitch.tv/directory/following';
 let twitchWv: WebviewEl | null = null;
-/** Was der Twitch-Tab zeigt: Startseite oder „Gefolgt“ (gemerkt) */
-let twitchPage: 'home' | 'following' = (() => { try { return localStorage.getItem('kw.twitchPage') === 'following' ? 'following' : 'home'; } catch { return 'home'; } })();
-const twitchBase = () => (twitchPage === 'following' ? TWITCH_FOLLOWING : TWITCH_HOME);
-
-/** Umschalten Startseite ↔ Gefolgt – lädt die Seite dabei immer frisch */
-function setTwitchPage(p: 'home' | 'following'): void {
-  twitchPage = p;
-  try { localStorage.setItem('kw.twitchPage', p); } catch { /* egal */ }
-  syncTwitchSeg();
-  if (!twitchWv) return ensureTwitchHome();
-  try { twitchWv.clearHistory(); } catch { /* egal */ }
-  void twitchWv.loadURL(twitchBase(), { extraHeaders: 'pragma: no-cache\n' }).catch(() => {});
-}
-
-function syncTwitchSeg(): void {
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.tw-seg .seg-btn')) {
-    const on = b.dataset.tw === twitchPage;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-selected', String(on));
-  }
-}
 /** Pfade, die keine Kanäle sind */
 const NON_CHANNEL = new Set(['directory', 'settings', 'subscriptions', 'inventory', 'drops', 'wallet', 'search', 'videos', 'p', 'downloads', 'jobs', 'turbo', 'friends', 'messages', 'prime', 'store', 'notifications', 'popout', 'moderator', 'u', 'login', 'signup', 'following', 'annual-recap', 'creatorcamp', 'bits']);
 
@@ -3108,7 +3121,7 @@ const NON_CHANNEL = new Set(['directory', 'settings', 'subscriptions', 'inventor
 function ensureTwitchHome(): void {
   if (twitchWv) return;
   const stage = document.getElementById('twitch-stage')!;
-  const wv = createWebview(twitchBase(), () => {});
+  const wv = createWebview(TWITCH_HOME, () => {});
   twitchWv = wv;
   // Startseite spielt oft selbst einen Stream ab – stumm, der Ton gehört deinen Tabs
   wv.addEventListener('dom-ready', () => { try { wv.setAudioMuted(true); } catch { /* egal */ } updateTwitchBar(); });
@@ -3118,7 +3131,7 @@ function ensureTwitchHome(): void {
     if (!m || NON_CHANNEL.has(m[1].toLowerCase())) return;
     openStream(m[1].toLowerCase(), { auto: false, muted: false, focus: true });
     // Startseite bleibt, wo sie war
-    if (wv.canGoBack()) wv.goBack(); else void wv.loadURL(twitchBase()).catch(() => {});
+    if (wv.canGoBack()) wv.goBack(); else void wv.loadURL(TWITCH_HOME).catch(() => {});
   };
   wv.addEventListener('did-navigate-in-page', (e: Event) => { if ((e as unknown as { isMainFrame?: boolean }).isMainFrame !== false) onNav((e as unknown as { url: string }).url); });
   wv.addEventListener('did-navigate', (e: Event) => onNav((e as unknown as { url: string }).url));
@@ -3136,13 +3149,9 @@ function setupTwitchHome(): void {
   document.getElementById('tw-reload')!.replaceChildren(icon('refresh'));
   document.getElementById('tw-web')!.replaceChildren(icon('external'));
   document.getElementById('tw-back')!.addEventListener('click', () => { if (twitchWv?.canGoBack()) twitchWv.goBack(); });
-  document.getElementById('tw-home')!.addEventListener('click', () => void twitchWv?.loadURL(twitchBase()).catch(() => {}));
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.tw-seg .seg-btn')) {
-    b.addEventListener('click', () => setTwitchPage(b.dataset.tw === 'following' ? 'following' : 'home'));
-  }
-  syncTwitchSeg();
+  document.getElementById('tw-home')!.addEventListener('click', () => void twitchWv?.loadURL(TWITCH_HOME).catch(() => {}));
   document.getElementById('tw-reload')!.addEventListener('click', () => twitchWv?.reload());
-  document.getElementById('tw-web')!.addEventListener('click', () => void api.openExternal(twitchWv?.getURL() || twitchBase()));
+  document.getElementById('tw-web')!.addEventListener('click', () => void api.openExternal(twitchWv?.getURL() || TWITCH_HOME));
 }
 
 // ---------- Giveaways ----------
@@ -4436,7 +4445,9 @@ function extLoginPanel(p: 'twitch' | 'kick'): HTMLElement | null {
 function applyState(next: AppState): void {
   const wasLoggedIn = state?.auth.loggedIn;
   const wasKickAuth = state?.kickAuth;
-  const layoutChanged = !!state && state.settings.fullPage !== next.settings.fullPage;
+  // Ganze Seite ↔ Player und Chat: vorher merken, welcher Tab wie dargestellt war
+  const pageBefore = new Map<string, boolean>();
+  for (const t of tabs.values()) if (isMedia(t)) pageBefore.set(t.id, wantsPage(t));
   const audioModeChanged = !!state && state.settings.singleAudio !== next.settings.singleAudio;
   state = next;
   if (audioModeChanged) {
@@ -4449,12 +4460,13 @@ function applyState(next: AppState): void {
       applyAudio();
     }
   }
-  if (layoutChanged) {
-    for (const t of tabs.values()) {
-      if (!isMedia(t) || t.mode !== 'viewer' || t.rec) continue;
-      if (t.ready) t.muted = t.wv.isAudioMuted();
-      buildTabContent(t);
-    }
+  for (const t of tabs.values()) {
+    if (!isMedia(t) || t.mode !== 'viewer' || t.rec) continue;
+    if (pageBefore.get(t.id) === wantsPage(t)) continue;
+    // Darstellung gewechselt: Tab neu aufbauen (lädt neu)
+    if (t.ready) t.muted = t.wv.isAudioMuted();
+    buildTabContent(t);
+    if (t.id === activeId) renderTabBar();
   }
   if (wasKickAuth === false && next.kickAuth) {
     // Gerade bei Kick angemeldet: Anmelde-Tab schließen, Kick-Tabs mit Account neu laden

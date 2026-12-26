@@ -10,13 +10,14 @@ Your own Twitch viewer for Windows: your channel and your favourite channels in 
 
 - **My channel** and **Favourite channels** in the sidebar, live ones first (sorted by viewer count), with game, viewers and uptime
 - **Adjustable channel list**: drag the right edge of the list to make it wider or narrower (double-click: default width); the arrow at the top next to "Kanalwache" – or dragging it very narrow – collapses it to the channel pictures. Width and state are remembered.
-- **Channel settings below the channel**: when you move the mouse over a channel, its buttons (bell, star, eye, mod view, order, remove) appear in a separate line below it – name and game stay visible. If bell, eye or mod view are switched on, the line shows them as small icons (with a narrow list only when hovering).
+- **Channel settings below the channel**: when you move the mouse over a channel, its buttons (bell, star, eye, whole page, mod view, order, remove) appear in a separate line below it – name and game stay visible. If bell, eye or mod view are switched on, the line shows them as small icons (with a narrow list only when hovering).
 - **Overview** with preview images of all channels that are currently live
 - **Streams in tabs** – just player and chat side by side (chat width adjustable, chat can be hidden), several channels at once; or the whole Twitch page if you prefer
 - **Sign in once**, the login is remembered
-- Two switches per channel:
+- These switches per channel:
   - 🔔 **Notify** when the channel goes live (clicking the notification opens the stream)
   - 👁 **Watch automatically**: the stream opens by itself when the channel goes live – also when the app starts, if it is already running
+  - 🌐 **Whole Twitch page** for this channel only instead of player and chat – and back with another click. An open tab of the channel reloads when you switch. Also available by right-clicking the tab and for Kick channels (whole Kick page).
 - Automatically opened streams start muted (can be switched off) and close when the stream ends (can be switched off)
 - Keeps running in the **notification area** when the window is closed; the tray menu shows who is live
 - Optional **autostart with Windows** (starts hidden in the notification area)
@@ -28,7 +29,7 @@ Your own Twitch viewer for Windows: your channel and your favourite channels in 
 - **Clips**: the **Clip** button on the right of the second bar (or **Alt+X**) creates a clip of the running stream (see below)
 - **Recording**: record streams as video – only in channels where you are a mod (see below)
 - **Raids**: if a channel raids at the end of its stream, Kanalwache asks you with a card whether you want to join the raid (see below)
-- **Twitch home page**: the **Twitch** tab (at the top next to *Drops*) shows twitch.tv itself – with Twitch's own recommendations, categories and search. If you click a channel there, it opens as a stream tab in Kanalwache and the home page stays where it is. The home page is muted. At the top: back, home, reload, open in browser – and the **Home / Following** switch: *Following* shows Twitch's page with the channels you follow. Each switch loads the page fresh; Kanalwache remembers the choice.
+- **Twitch home page**: the **Twitch** tab (at the top next to *Drops*) shows twitch.tv itself – with Twitch's own recommendations, categories and search. If you click a channel there, it opens as a stream tab in Kanalwache and the home page stays where it is. The home page is muted. At the top: back, home, reload, open in browser.
 - **Watch streak**: 🔥 with a number on the channel = how many streams in a row you have watched there (Twitch's "Watch Streak"). Queried from Twitch every 20 minutes; can be switched off under Settings → *Show watch streak*. Twitch does not document this information – if the 🔥 is missing although you have a streak, Twitch is currently not supplying it.
 - **Drops**: shows your drops inventory, reports finished drops and offers a **Claim drop** button (see below)
 - **Twitch notifications**: the messages from Twitch's bell directly in Kanalwache (see below)

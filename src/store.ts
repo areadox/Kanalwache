@@ -14,6 +14,8 @@ export interface ChannelConfig {
   openAsMod: boolean;
   /** Über den Follow-Abgleich hinzugekommen – wird beim Entfolgen wieder entfernt */
   fromFollows: boolean;
+  /** Ganze Twitch-/Kick-Seite statt Player und Chat – nur für diesen Kanal (null = wie in den Einstellungen) */
+  fullPage?: boolean | null;
 }
 
 export interface Settings {
@@ -190,6 +192,7 @@ function sanitizeChannel(raw: unknown, defaults: Omit<ChannelConfig, 'login'>): 
     notify: typeof r.notify === 'boolean' ? r.notify : defaults.notify,
     openAsMod: typeof r.openAsMod === 'boolean' ? r.openAsMod : defaults.openAsMod,
     fromFollows: typeof r.fromFollows === 'boolean' ? r.fromFollows : defaults.fromFollows,
+    fullPage: typeof r.fullPage === 'boolean' ? r.fullPage : null,
   };
 }
 
@@ -228,6 +231,7 @@ export class Store {
           notify: typeof r.notify === 'boolean' ? r.notify : true,
           openAsMod: false,
           fromFollows: false,
+          fullPage: typeof r.fullPage === 'boolean' ? r.fullPage : null,
         });
       }
     }
