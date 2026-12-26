@@ -215,7 +215,7 @@ A stream tab shows only the **Twitch player** and, to its right, the **Twitch ch
 
 - The chat width can be adjusted at the divider between player and chat (double-click: default width); it applies to all tabs.
 - The speech bubble icon on the right of the second bar hides and shows the chat. Channel points can still be claimed when the chat is hidden.
-- If you prefer the full Twitch page: Settings → *Full Twitch page instead of player and chat*.
+- If you prefer the full Twitch page: Settings → *Full Twitch page instead of player and chat*. The claim bar and quick bar stay below the page.
 - Mod view and Stream Manager still show the respective Twitch page.
 - Chat and all Twitch pages in Kanalwache always appear in **dark mode**.
 - You are **counted as a viewer** as long as the player is running – it is Twitch's own popout player, signed in with your account. Muting or having the tab in the background does not change that. If the player is paused, the tab shows an orange **⏸** instead of the red live dot; clicking it resumes playback.

@@ -215,7 +215,7 @@ Ein Stream-Tab zeigt nur den **Twitch-Player** und rechts daneben den **Twitch-C
 
 - Die Chat-Breite lässt sich am Trenner zwischen Player und Chat verstellen (Doppelklick: Standardbreite); sie gilt für alle Tabs.
 - Das Sprechblasen-Symbol rechts in der zweiten Leiste blendet den Chat aus und wieder ein. Kanalpunkte werden auch bei ausgeblendetem Chat weiter abgeholt.
-- Wer lieber die vollständige Twitch-Seite hat: Einstellungen → *Ganze Twitch-Seite zeigen statt nur Stream und Chat*.
+- Wer lieber die vollständige Twitch-Seite hat: Einstellungen → *Ganze Twitch-Seite statt Player und Chat*. Abhol-Leiste und Schnellleiste bleiben dabei unter der Seite stehen.
 - Mod-Ansicht und Stream-Manager zeigen weiterhin die jeweilige Twitch-Seite.
 - Chat und alle Twitch-Seiten in Kanalwache erscheinen immer im **Dark Mode**.
 - **Als Zuschauer gezählt** wirst du, solange der Player läuft – er ist Twitchs eigener Popout-Player, angemeldet mit deinem Account. Stummschalten oder ein Tab im Hintergrund ändern daran nichts. Ist der Player pausiert, zeigt der Tab statt des roten Live-Punkts ein orangefarbenes **⏸**; ein Klick darauf setzt die Wiedergabe fort.

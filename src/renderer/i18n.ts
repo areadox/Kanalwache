@@ -462,7 +462,7 @@ const EN: Record<string, string> = {
   'Tabs schließen, wenn der Stream endet': 'Close tabs when the stream ends',
   'Nur für automatisch geöffnete Tabs.': 'Only for automatically opened tabs.',
   'Ganze Twitch-Seite statt Player und Chat': 'Full Twitch page instead of player and chat',
-  'Zeigt twitch.tv komplett – ohne Schnellleiste und Abhol-Leiste.': 'Shows twitch.tv in full – without quick bar and claim bar.',
+  'Zeigt twitch.tv komplett – Schnellleiste und Abhol-Leiste bleiben darunter.': 'Shows twitch.tv in full – the quick bar and claim bar stay below it.',
   'Favoritenleiste unter den Tabs': 'Favourites bar below the tabs',
   'Deine ⭐-Kanäle zum schnellen Umschalten (Alt+1–9).': 'Your ⭐ channels for quick switching (Alt+1–9).',
   'Live-Status prüfen': 'Check live status',

@@ -1146,3 +1146,7 @@ body.sb-collapsed #kick-auth { display: none !important; }
 .ext-login .link-btn { margin-left: 0; font-size: 13px; }
 .ext-msg { min-height: 16px; margin: 6px 0 0; }
 .ext-note { font-size: 12px; margin: 6px 0 0; }
+
+/* Ganze Twitch-Seite mit Abhol- und Schnellleiste darunter */
+.view.stream.fullpage { display: flex; flex-direction: column; }
+.page-stage { flex: 1; min-height: 0; display: flex; }

@@ -438,10 +438,24 @@ function buildTabContent(t: Tab): void {
     );
     t.cbar!.hidden = true;
     renderClaimbar(t);
+  } else if (t.kind === 'stream' && t.login && t.mode === 'viewer') {
+    // Ganze Twitch-Seite: Abhol-Leiste und Schnellleiste bleiben unten stehen
+    t.wv = createWebview(urlFor(t.login, t.mode), onPlayerReady);
+    t.chat = null;
+    t.view.className = 'view stream fullpage' + (t.id === activeId ? ' active' : '');
+    t.view.replaceChildren(
+      h('div', { class: 'page-stage' }, t.wv),
+      (t.cbar = h('div', { class: 'claimbar', role: 'toolbar', 'aria-label': tr('Giveaways und Abholen') })),
+      (t.qbar = buildQuickbar(t)),
+    );
+    t.cbar.hidden = true;
+    renderClaimbar(t);
   } else {
     const url = t.kind === 'login' ? 'https://www.twitch.tv/login' : t.kind === 'kicklogin' ? 'https://kick.com/' : urlFor(t.login!, t.mode);
     t.wv = createWebview(url, onPlayerReady);
     t.chat = null;
+    t.cbar = null;
+    t.qbar = null;
     t.view.className = 'view stream' + (t.id === activeId ? ' active' : '');
     t.view.replaceChildren(t.wv);
   }
