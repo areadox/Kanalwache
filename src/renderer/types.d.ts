@@ -269,7 +269,8 @@ interface WebviewEl extends HTMLElement {
   goBack(): void;
   getURL(): string;
   executeJavaScript(code: string, userGesture?: boolean): Promise<unknown>;
-  loadURL(url: string): Promise<void>;
+  loadURL(url: string, options?: { extraHeaders?: string }): Promise<void>;
+  clearHistory(): void;
   insertCSS(css: string): Promise<string>;
   getWebContentsId(): number;
 }

@@ -3078,7 +3078,29 @@ function kickCard(c: ChannelView): HTMLElement {
 // ---------- Twitch-Startseite ----------
 
 const TWITCH_HOME = 'https://www.twitch.tv/';
+const TWITCH_FOLLOWING = 'https://www.twitch.tv/directory/following';
 let twitchWv: WebviewEl | null = null;
+/** Was der Twitch-Tab zeigt: Startseite oder „Gefolgt“ (gemerkt) */
+let twitchPage: 'home' | 'following' = (() => { try { return localStorage.getItem('kw.twitchPage') === 'following' ? 'following' : 'home'; } catch { return 'home'; } })();
+const twitchBase = () => (twitchPage === 'following' ? TWITCH_FOLLOWING : TWITCH_HOME);
+
+/** Umschalten Startseite ↔ Gefolgt – lädt die Seite dabei immer frisch */
+function setTwitchPage(p: 'home' | 'following'): void {
+  twitchPage = p;
+  try { localStorage.setItem('kw.twitchPage', p); } catch { /* egal */ }
+  syncTwitchSeg();
+  if (!twitchWv) return ensureTwitchHome();
+  try { twitchWv.clearHistory(); } catch { /* egal */ }
+  void twitchWv.loadURL(twitchBase(), { extraHeaders: 'pragma: no-cache\n' }).catch(() => {});
+}
+
+function syncTwitchSeg(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.tw-seg .seg-btn')) {
+    const on = b.dataset.tw === twitchPage;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+}
 /** Pfade, die keine Kanäle sind */
 const NON_CHANNEL = new Set(['directory', 'settings', 'subscriptions', 'inventory', 'drops', 'wallet', 'search', 'videos', 'p', 'downloads', 'jobs', 'turbo', 'friends', 'messages', 'prime', 'store', 'notifications', 'popout', 'moderator', 'u', 'login', 'signup', 'following', 'annual-recap', 'creatorcamp', 'bits']);
 
@@ -3086,7 +3108,7 @@ const NON_CHANNEL = new Set(['directory', 'settings', 'subscriptions', 'inventor
 function ensureTwitchHome(): void {
   if (twitchWv) return;
   const stage = document.getElementById('twitch-stage')!;
-  const wv = createWebview(TWITCH_HOME, () => {});
+  const wv = createWebview(twitchBase(), () => {});
   twitchWv = wv;
   // Startseite spielt oft selbst einen Stream ab – stumm, der Ton gehört deinen Tabs
   wv.addEventListener('dom-ready', () => { try { wv.setAudioMuted(true); } catch { /* egal */ } updateTwitchBar(); });
@@ -3096,7 +3118,7 @@ function ensureTwitchHome(): void {
     if (!m || NON_CHANNEL.has(m[1].toLowerCase())) return;
     openStream(m[1].toLowerCase(), { auto: false, muted: false, focus: true });
     // Startseite bleibt, wo sie war
-    if (wv.canGoBack()) wv.goBack(); else void wv.loadURL(TWITCH_HOME).catch(() => {});
+    if (wv.canGoBack()) wv.goBack(); else void wv.loadURL(twitchBase()).catch(() => {});
   };
   wv.addEventListener('did-navigate-in-page', (e: Event) => { if ((e as unknown as { isMainFrame?: boolean }).isMainFrame !== false) onNav((e as unknown as { url: string }).url); });
   wv.addEventListener('did-navigate', (e: Event) => onNav((e as unknown as { url: string }).url));
@@ -3114,9 +3136,13 @@ function setupTwitchHome(): void {
   document.getElementById('tw-reload')!.replaceChildren(icon('refresh'));
   document.getElementById('tw-web')!.replaceChildren(icon('external'));
   document.getElementById('tw-back')!.addEventListener('click', () => { if (twitchWv?.canGoBack()) twitchWv.goBack(); });
-  document.getElementById('tw-home')!.addEventListener('click', () => void twitchWv?.loadURL(TWITCH_HOME).catch(() => {}));
+  document.getElementById('tw-home')!.addEventListener('click', () => void twitchWv?.loadURL(twitchBase()).catch(() => {}));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.tw-seg .seg-btn')) {
+    b.addEventListener('click', () => setTwitchPage(b.dataset.tw === 'following' ? 'following' : 'home'));
+  }
+  syncTwitchSeg();
   document.getElementById('tw-reload')!.addEventListener('click', () => twitchWv?.reload());
-  document.getElementById('tw-web')!.addEventListener('click', () => void api.openExternal(twitchWv?.getURL() || TWITCH_HOME));
+  document.getElementById('tw-web')!.addEventListener('click', () => void api.openExternal(twitchWv?.getURL() || twitchBase()));
 }
 
 // ---------- Giveaways ----------
