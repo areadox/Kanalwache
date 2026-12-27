@@ -30,6 +30,7 @@ interface AppSettings {
   autostart: boolean;
   language: 'auto' | 'de' | 'en';
   muteAutoOpened: boolean;
+  bgLowQuality: boolean;
   closeTabWhenOffline: boolean;
   giveawayHelper: boolean;
   giveawayNotify: boolean;

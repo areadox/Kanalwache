@@ -182,6 +182,15 @@ Overview and giveaways are pinned on the left, with the open streams next to the
 - **Right click** on a tab: reload, mute, open in browser, to the far left/right, close, close others, close those to the right, close offline streams, close all.
 - **Middle click** closes a tab.
 
+### Background streams in low quality
+
+Every open stream is played in full – even in tabs you are not looking at. With many tabs open, this noticeably costs graphics card, processor and internet. Settings → *Streams & sound* → **Background streams in low quality** (off by default):
+
+- Twitch streams you are not looking at run at the lowest picture quality (usually 160p, never "Audio only"). You still count as a viewer and earn channel points.
+- When you switch to the tab, Kanalwache restores the previous quality – "Auto" or the level you chose yourself. The picture is blurry for a few seconds.
+- During a recording, the tab stays at full quality. Kick tabs are not included (yet).
+- If you switch the setting off, all tabs return to their previous quality.
+
 ### Sound from one tab only
 
 You only ever hear **one** stream – the one you are watching. All others keep running muted (you still count as a viewer there and collect channel points).

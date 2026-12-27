@@ -182,6 +182,15 @@ Für die Schnellnachrichten verbindet sich Kanalwache mit dem Chat jedes offenen
 - **Rechtsklick** auf einen Tab: neu laden, stumm schalten, im Browser öffnen, nach ganz links/rechts, schließen, andere schließen, rechts davon schließen, Offline-Streams schließen, alle schließen.
 - **Mittelklick** schließt einen Tab.
 
+### Streams im Hintergrund in niedriger Qualität
+
+Jeder offene Stream wird voll abgespielt – auch in Tabs, die du gerade nicht ansiehst. Mit vielen offenen Tabs kostet das spürbar Grafikkarte, Prozessor und Internet. Einstellungen → *Streams & Ton* → **Streams im Hintergrund in niedriger Qualität** (standardmäßig aus):
+
+- Twitch-Streams, die du gerade nicht ansiehst, laufen in der niedrigsten Bildqualität (meist 160p, nie „Nur Audio“). Du zählst weiter als Zuschauer und bekommst Kanalpunkte.
+- Wechselst du in den Tab, stellt Kanalwache die vorherige Qualität wieder her – „Auto“ oder die Stufe, die du selbst gewählt hattest. Das Bild ist dabei ein paar Sekunden unscharf.
+- Läuft eine Aufnahme, bleibt der Tab in voller Qualität. Kick-Tabs sind (noch) nicht dabei.
+- Schaltest du die Einstellung aus, kehren alle Tabs zu ihrer vorherigen Qualität zurück.
+
 ### Ton nur aus einem Tab
 
 Es ist immer nur **ein** Stream zu hören – der, den du gerade ansiehst. Alle anderen laufen stumm weiter (du zählst dort trotzdem als Zuschauer und sammelst Kanalpunkte).

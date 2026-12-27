@@ -26,6 +26,8 @@ export interface Settings {
   /** Sprache der Oberfläche; „auto“ = Deutsch auf deutschem Windows, sonst Englisch */
   language: Language;
   muteAutoOpened: boolean;
+  /** Streams im Hintergrund in niedrigster Qualität (spart Grafikkarte, Prozessor und Internet) */
+  bgLowQuality: boolean;
   closeTabWhenOffline: boolean;
   /** Chat der Live-Kanäle mitlesen und Giveaways erkennen */
   giveawayHelper: boolean;
@@ -136,6 +138,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   language: 'auto',
   muteAutoOpened: true,
+  bgLowQuality: false,
   closeTabWhenOffline: true,
   giveawayHelper: true,
   giveawayNotify: true,

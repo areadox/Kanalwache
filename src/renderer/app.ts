@@ -221,6 +221,80 @@ const PLAYING_JS = `(() => {
   return !v.paused && !v.ended && v.readyState >= 2;
 })()`;
 
+// ---------- Qualität von Streams im Hintergrund ----------
+
+/**
+ * Läuft im Twitch-Player (per toString()): stellt die Qualität auf die niedrigste (low = true) bzw. zurück.
+ * Twitchs Player hängt als „mediaPlayerInstance“ an der React-Komponente um das Video – darüber lässt sich die
+ * Qualität setzen, ohne Twitchs Menü zu bedienen (und ohne die Auswahl dauerhaft zu speichern).
+ * Ergebnis: 'low' | 'already' | 'restored' | 'none' | 'noplayer' | 'noqualities'
+ */
+function playerQuality(low: boolean): string {
+  const w = window as any;
+  const findPlayer = (): any => {
+    let el: any = document.querySelector('video');
+    while (el && el !== document.body) {
+      const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+      if (key) {
+        for (let f = el[key], i = 0; f && i < 120; f = f.return, i++) {
+          const mp = f.memoizedProps?.mediaPlayerInstance ?? f.stateNode?.props?.mediaPlayerInstance;
+          if (mp) return typeof mp.setQuality === 'function' ? mp : mp.core ?? null;
+        }
+      }
+      el = el.parentElement;
+    }
+    return null;
+  };
+  const p = findPlayer();
+  if (!p || typeof p.getQualities !== 'function' || typeof p.setQuality !== 'function') return 'noplayer';
+  const qs = ((p.getQualities() || []) as any[]).filter((q) => q && q.group !== 'audio_only' && !/audio/i.test(String(q.name ?? '')));
+  if (!qs.length) return 'noqualities';
+  const rank = (q: any) => Number(q.bitrate) || Number(q.height) || parseInt(String(q.name ?? q.group), 10) || 0;
+  const lowest = qs.reduce((a, b) => (rank(b) < rank(a) ? b : a));
+  const cur = typeof p.getQuality === 'function' ? p.getQuality() : null;
+  const auto = typeof p.isAutoQualityMode === 'function' ? !!p.isAutoQualityMode() : false;
+  const setAuto = () => { if (typeof p.setAutoQualityMode === 'function') p.setAutoQualityMode(true); };
+  if (low) {
+    if (!auto && cur && cur.group === lowest.group) return 'already';
+    // Vorherige Wahl merken – „Auto“ oder eine bewusst gewählte bessere Qualität
+    if (!w.__kwQPrev) w.__kwQPrev = { auto, group: cur?.group ?? null };
+    p.setQuality(lowest);
+    return 'low';
+  }
+  const prev = w.__kwQPrev;
+  delete w.__kwQPrev;
+  // Zurück: die gemerkte Wahl; sonst – falls der Player in der niedrigsten Stufe hängt – „Auto“
+  if (prev && !prev.auto && prev.group && prev.group !== lowest.group) {
+    const q = qs.find((x) => x.group === prev.group);
+    if (q) { p.setQuality(q); return 'restored'; }
+  }
+  if (prev || (!auto && cur && cur.group === lowest.group)) { setAuto(); return 'restored'; }
+  return 'none';
+}
+const PLAYER_QUALITY_SRC = playerQuality.toString();
+
+/** Twitch-Tabs, deren Qualität Kanalwache steuert: Zuschauer-Ansicht, keine Aufnahme */
+function qualityManaged(t: Tab): boolean {
+  return t.kind === 'stream' && t.mode === 'viewer' && t.ready && !t.rec && !t.recStarting;
+}
+
+/**
+ * Hintergrund-Streams auf niedrigste Qualität, den sichtbaren (und abgeschaltet: alle) zurück.
+ * Läuft beim Tab-Wechsel, wenn ein Player fertig geladen ist und alle 15 s (Twitch setzt die Qualität z. B.
+ * nach Werbung oder einem Neustart des Streams zurück).
+ */
+let qualityOff = true;
+function applyBgQuality(only?: Tab): void {
+  const on = !!state?.settings.bgLowQuality;
+  if (!on && qualityOff) return; // aus und schon alles zurückgestellt
+  qualityOff = !on;
+  for (const t of only ? [only] : tabs.values()) {
+    if (!qualityManaged(t)) continue;
+    const low = on && t.id !== activeId;
+    void t.wv.executeJavaScript(`(${PLAYER_QUALITY_SRC})(${low})`).catch(() => {});
+  }
+}
+
 // ---------- Kompakte Ansicht: nur Player und Chat ----------
 
 let chatHidden = (() => { try { return localStorage.getItem('kw.chatHidden') === '1'; } catch { return false; } })();
@@ -420,6 +494,8 @@ function buildTabContent(t: Tab): void {
     if (wantMuted(t)) wv.setAudioMuted(true);
     // Gemeinsame Lautstärke gleich übernehmen (danach hält syncVolumes sie aktuell)
     if (isMedia(t)) void wv.executeJavaScript(volSetJs(quickVolume)).catch(() => {});
+    // Qualität erst setzen, wenn der Player seine Stufen kennt
+    for (const ms of [4000, 12000]) setTimeout(() => { if (t.wv === wv) applyBgQuality(t); }, ms);
     renderTabBar();
   };
   if (t.kind === 'kick' && t.kick) {
@@ -651,6 +727,7 @@ function activate(id: string): void {
   for (const t of tabs.values()) t.view.classList.toggle('active', t.id === activeId);
   if (activeId === 'home') renderHome();
   if (activeId === 'giveaways') renderGiveaways();
+  applyBgQuality();
   renderTabBar();
   renderSidebar();
 }
@@ -3763,6 +3840,7 @@ function claimJs(click: boolean): string {
 let claimRunning = false;
 
 async function claimPoints(): Promise<void> {
+  applyBgQuality();
   if (claimRunning || !state) return;
   claimRunning = true;
   let changed = false;
@@ -3948,6 +4026,8 @@ async function startRecording(t: Tab): Promise<void> {
     toast(tr('Der Player lädt noch – gleich nochmal versuchen.'));
     return;
   }
+  // Aufnahmen in voller Qualität: eine abgesenkte Hintergrund-Qualität vorher zurückstellen
+  if (state?.settings.bgLowQuality) await t.wv.executeJavaScript(`(${PLAYER_QUALITY_SRC})(false)`).catch(() => {});
   t.recStarting = true;
   renderTabBar();
   let stream: MediaStream | null = null;
@@ -4533,6 +4613,7 @@ function extLoginPanel(p: 'twitch' | 'kick'): HTMLElement | null {
 function applyState(next: AppState): void {
   const wasLoggedIn = state?.auth.loggedIn;
   const wasKickAuth = state?.kickAuth;
+  const prevBgLow = state?.settings.bgLowQuality;
   // Ganze Seite ↔ Player und Chat: vorher merken, welcher Tab wie dargestellt war
   const pageBefore = new Map<string, boolean>();
   for (const t of tabs.values()) if (isMedia(t)) pageBefore.set(t.id, wantsPage(t));
@@ -4569,6 +4650,8 @@ function applyState(next: AppState): void {
     toast(tr`Angemeldet als ${next.auth.user ?? tr('Twitch-Nutzer')}.`);
   }
   if (notifOpen && !next.auth.loggedIn) toggleNotifs(false);
+  // Einstellung „Hintergrund in niedriger Qualität“ umgeschaltet → gleich anwenden bzw. zurückstellen
+  if (prevBgLow !== next.settings.bgLowQuality) applyBgQuality();
   scheduleRender();
 }
 

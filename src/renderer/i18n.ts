@@ -577,6 +577,8 @@ const EN: Record<string, string> = {
   'Mit externem Browser …': 'With external browser …',
   'Kick-Konto': 'Kick account',
   'Kick-Kanäle': 'Kick channels',
+  'Streams im Hintergrund in niedriger Qualität': 'Background streams in low quality',
+  'Spart Grafikkarte, Prozessor und Internet: Twitch-Streams, die du gerade nicht ansiehst, laufen in der niedrigsten Qualität (meist 160p) – du zählst weiter als Zuschauer und bekommst Kanalpunkte. Wechselst du in den Tab, stellt Kanalwache die vorherige Qualität wieder her (kurz unscharf). Nicht bei Aufnahmen.': 'Saves graphics card, processor and internet: Twitch streams you are not looking at right now run at the lowest quality (usually 160p) – you still count as a viewer and earn channel points. When you switch to the tab, Kanalwache restores the previous quality (briefly blurry). Not during recordings.',
   'Wieder Player und Chat zeigen': 'Show player and chat again',
   'Zeigt die ganze Twitch-Seite': 'Shows the whole Twitch page',
   'Zeigt die ganze Kick-Seite': 'Shows the whole Kick page',
