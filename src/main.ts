@@ -267,8 +267,13 @@ async function refreshStreaks(): Promise<void> {
   }
 }
 
-async function refreshMods(): Promise<void> {
+/** Mod-Kanäle ändern sich selten – nur alle 10 Minuten oder wenn sich die Kanalliste ändert neu holen */
+let modsCheckedAt = 0;
+let modsKey = '';
+
+async function refreshMods(force = false): Promise<void> {
   if (!authToken) {
+    modsCheckedAt = 0;
     if (gqlMods) {
       gqlMods = null;
       ircMods.clear();
@@ -276,8 +281,12 @@ async function refreshMods(): Promise<void> {
     }
     return;
   }
+  const key = store.allLogins().join(',');
+  if (!force && key === modsKey && Date.now() - modsCheckedAt < 10 * 60_000) return;
   try {
     const next = await fetchModChannels(store.allLogins(), authToken);
+    modsCheckedAt = Date.now();
+    modsKey = key;
     const changed = !gqlMods || next.size !== gqlMods.size || [...next].some((l) => !gqlMods!.has(l));
     gqlMods = next;
     if (changed) pushState();
@@ -860,7 +869,7 @@ async function refreshAuth(): Promise<void> {
   if (tokenChanged) {
     ircMods.clear();
     followsCache = null;
-    void refreshMods();
+    void refreshMods(true);
     void syncFollows();
     notifKnown = null;
     void refreshNotifs();
@@ -1047,8 +1056,19 @@ function buildState() {
   };
 }
 
+/**
+ * Zustand ans Fenster schicken – höchstens etwa 6× pro Sekunde. Bei laufenden Giveaways kommt sonst pro
+ * Chatzeile („!join“) ein kompletter Neuaufbau der Oberfläche, in aktiven Chats viele pro Sekunde.
+ */
+let pushTimer: NodeJS.Timeout | null = null;
+let lastPush = 0;
 function pushState(): void {
-  win?.webContents.send('state', buildState());
+  if (pushTimer) return;
+  pushTimer = setTimeout(() => {
+    pushTimer = null;
+    lastPush = Date.now();
+    win?.webContents.send('state', buildState());
+  }, Math.max(0, 150 - (Date.now() - lastPush)));
 }
 
 function saveAndPush(repoll: boolean): void {

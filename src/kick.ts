@@ -69,6 +69,8 @@ class Blocked extends Error {}
 export class KickClient {
   private hidden: BrowserWindow | null = null;
   private hiddenTimer: NodeJS.Timeout | null = null;
+  /** Hat Cloudflare die direkte Abfrage zuletzt geblockt? Dann eine Weile gleich das unsichtbare Fenster nehmen. */
+  private blockedUntil = 0;
 
   constructor(private partition: string) {}
 
@@ -85,8 +87,17 @@ export class KickClient {
     return JSON.parse(text);
   }
 
+  /** Abfragen über das (eine) unsichtbare Fenster nacheinander – gleichzeitig würden sich die Ergebnisse vertauschen */
+  private windowQueue: Promise<unknown> = Promise.resolve();
+
+  private viaWindow(slug: string): Promise<any> {
+    const run = this.windowQueue.then(() => this.viaWindowNow(slug));
+    this.windowQueue = run.catch(() => {});
+    return run;
+  }
+
   /** Lädt die Adresse in einem unsichtbaren Fenster (löst die Cloudflare-Prüfung wie ein Browser) */
-  private async viaWindow(slug: string): Promise<any> {
+  private async viaWindowNow(slug: string): Promise<any> {
     if (!this.hidden || this.hidden.isDestroyed()) {
       this.hidden = new BrowserWindow({
         show: false,
@@ -97,8 +108,9 @@ export class KickClient {
       this.hidden.webContents.setAudioMuted(true);
     }
     if (this.hiddenTimer) clearTimeout(this.hiddenTimer);
-    // Fenster nach der Abfrage wieder schließen, damit es keinen Speicher belegt
-    this.hiddenTimer = setTimeout(() => { this.hidden?.destroy(); this.hidden = null; }, 30_000);
+    // Fenster eine Weile offen lassen (die nächste Abfrage kommt meist in 1–2 Minuten – jedes Mal ein neues
+    // Fenster zu starten kostet mehr), danach schließen, damit es keinen Speicher belegt
+    this.hiddenTimer = setTimeout(() => { this.hidden?.destroy(); this.hidden = null; }, 3 * 60_000);
     const wc = this.hidden.webContents;
     const url = `https://kick.com/api/v2/channels/${encodeURIComponent(slug)}`;
     await wc.loadURL(url).catch(() => {});
@@ -119,11 +131,16 @@ export class KickClient {
   async fetchOne(slug: string): Promise<KickStatus> {
     let json: any;
     try {
-      try {
-        json = await this.viaFetch(slug);
-      } catch (e) {
-        if (e instanceof NotFound) throw e;
+      if (Date.now() < this.blockedUntil) {
         json = await this.viaWindow(slug);
+      } else {
+        try {
+          json = await this.viaFetch(slug);
+        } catch (e) {
+          if (e instanceof NotFound) throw e;
+          if (e instanceof Blocked) this.blockedUntil = Date.now() + 10 * 60_000;
+          json = await this.viaWindow(slug);
+        }
       }
     } catch (e) {
       if (e instanceof NotFound) return empty(slug);

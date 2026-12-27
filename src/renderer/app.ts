@@ -525,6 +525,30 @@ function setMode(t: Tab, mode: ViewMode): void {
   renderTabBar();
 }
 
+/** Legt einen Tab an (Ansicht, Webviews) und trägt ihn ein – gemeinsam für Stream-, Kick- und Anmelde-Tabs */
+function createTab(fields: Pick<Tab, 'id' | 'kind' | 'login' | 'auto' | 'muted' | 'mode'> & { kick?: string }, viewClass = 'view stream'): Tab {
+  const view = h('section', { class: viewClass });
+  document.getElementById('views')!.append(view);
+  const tab: Tab = {
+    ...fields, button: h('div'), view,
+    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false,
+    claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
+  };
+  buildTabContent(tab);
+  tabs.set(tab.id, tab);
+  return tab;
+}
+
+/** Neuer Stream-Tab in den Vordergrund – automatisch geöffnete nur, wenn gerade nichts anderes läuft */
+function showNewStreamTab(id: string, opts: { auto: boolean; muted: boolean; focus: boolean }, muteKeyId: string): void {
+  if (opts.focus) activate(id);
+  else if (opts.auto && activeId === 'home' && tabs.size === 1) {
+    activate(id);
+    // Automatisch geöffnet: Stumm-Einstellung für automatisch geöffnete Streams beachten
+    if (singleAudio()) setAudioTab(id, opts.muted || mutedChannels.has(muteKeyId));
+  } else renderTabBar();
+}
+
 function openStream(login: string, opts: { auto: boolean; muted: boolean; focus: boolean; mode?: ViewMode }): void {
   const id = `stream:${login}`;
   const existing = tabs.get(id);
@@ -533,23 +557,8 @@ function openStream(login: string, opts: { auto: boolean; muted: boolean; focus:
     if (opts.focus) activate(id);
     return;
   }
-  const mode = opts.mode ?? 'viewer';
-  const view = h('section', { class: 'view stream' });
-  document.getElementById('views')!.append(view);
-  const tab: Tab = {
-    id, kind: 'stream', login, auto: opts.auto, button: h('div'), view,
-    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: opts.muted || mutedChannels.has(login),
-    mode, claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
-  };
-  buildTabContent(tab);
-  tabs.set(id, tab);
-  // Automatisch geöffnete Streams nur in den Vordergrund holen, wenn gerade nichts anderes läuft.
-  if (opts.focus) activate(id);
-  else if (opts.auto && activeId === 'home' && tabs.size === 1) {
-    activate(id);
-    // Automatisch geöffnet: Stumm-Einstellung für automatisch geöffnete Streams beachten
-    if (singleAudio()) setAudioTab(id, opts.muted || mutedChannels.has(login));
-  } else renderTabBar();
+  createTab({ id, kind: 'stream', login, auto: opts.auto, muted: opts.muted || mutedChannels.has(login), mode: opts.mode ?? 'viewer' });
+  showNewStreamTab(id, opts, login);
   if (opts.auto) toast(tr`${channelByLogin(login) ? displayName(channelByLogin(login)!) : login} ist live – du schaust jetzt zu.`);
 }
 
@@ -563,18 +572,9 @@ function restartLoginTab(id: string, url: string): boolean {
 }
 
 function openLogin(): void {
-  const id = 'login';
-  if (restartLoginTab(id, 'https://www.twitch.tv/login')) return;
-  const view = h('section', { class: 'view stream' });
-  document.getElementById('views')!.append(view);
-  const tab: Tab = {
-    id, kind: 'login', login: null, auto: false, button: h('div'), view,
-    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: false,
-    mode: 'viewer', claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
-  };
-  buildTabContent(tab);
-  tabs.set(id, tab);
-  activate(id);
+  if (restartLoginTab('login', 'https://www.twitch.tv/login')) return;
+  createTab({ id: 'login', kind: 'login', login: null, auto: false, muted: false, mode: 'viewer' });
+  activate('login');
 }
 
 function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: boolean }): void {
@@ -583,20 +583,8 @@ function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: bo
     if (opts.focus) activate(id);
     return;
   }
-  const view = h('section', { class: 'view stream kick' });
-  document.getElementById('views')!.append(view);
-  const tab: Tab = {
-    id, kind: 'kick', kick: slug, login: null, auto: opts.auto, button: h('div'), view,
-    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: opts.muted || mutedChannels.has(id),
-    mode: 'viewer', claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
-  };
-  buildTabContent(tab);
-  tabs.set(id, tab);
-  if (opts.focus) activate(id);
-  else if (opts.auto && activeId === 'home' && tabs.size === 1) {
-    activate(id);
-    if (singleAudio()) setAudioTab(id, opts.muted || mutedChannels.has(id));
-  } else renderTabBar();
+  createTab({ id, kind: 'kick', kick: slug, login: null, auto: opts.auto, muted: opts.muted || mutedChannels.has(id), mode: 'viewer' }, 'view stream kick');
+  showNewStreamTab(id, opts, id);
   const ch = kickBySlug(slug);
   if (opts.auto) toast(tr`${ch ? displayName(ch) : slug} ist live auf Kick – du schaust jetzt zu.`);
 }
@@ -611,18 +599,9 @@ function toggleKickPage(t: Tab): void {
 
 /** Kick-Startseite zum Anmelden (oben rechts „Anmelden“) */
 function openKickLogin(): void {
-  const id = 'kicklogin';
-  if (restartLoginTab(id, 'https://kick.com/')) return;
-  const view = h('section', { class: 'view stream' });
-  document.getElementById('views')!.append(view);
-  const tab: Tab = {
-    id, kind: 'kicklogin', login: null, auto: false, button: h('div'), view,
-    wv: null as unknown as WebviewEl, ready: false, chat: null, chatReady: false, muted: true,
-    mode: 'viewer', claims: 0, balance: null, playing: null, rec: null, recStarting: false, qbar: null, cbar: null, bonusReady: false,
-  };
-  buildTabContent(tab);
-  tabs.set(id, tab);
-  activate(id);
+  if (restartLoginTab('kicklogin', 'https://kick.com/')) return;
+  createTab({ id: 'kicklogin', kind: 'kicklogin', login: null, auto: false, muted: true, mode: 'viewer' });
+  activate('kicklogin');
   toast(tr('Oben rechts auf der Kick-Seite „Anmelden“ klicken – Kanalwache merkt sich die Anmeldung.'));
 }
 
@@ -670,6 +649,8 @@ function activate(id: string): void {
   if (singleAudio() && isMedia(tabs.get(activeId)) && audioTabId !== activeId) setAudioTab(activeId, isRememberedMuted(activeId));
   for (const v of FIXED_VIEWS) document.getElementById(`view-${v}`)!.classList.toggle('active', activeId === v);
   for (const t of tabs.values()) t.view.classList.toggle('active', t.id === activeId);
+  if (activeId === 'home') renderHome();
+  if (activeId === 'giveaways') renderGiveaways();
   renderTabBar();
   renderSidebar();
 }
@@ -1062,46 +1043,56 @@ function setCentralVolume(v: number): void {
 
 function setVolume(_t: Tab, v: number): void {
   setCentralVolume(v);
-  void syncVolumes();
+  void syncVolumes(true);
 }
 
 let volSyncing = false;
+let volBgAt = 0;
 
 /**
  * Hält die Lautstärke in allen Playern gleich. Änderungen an Twitchs eigenem Regler im aktiven Stream
  * werden zur neuen gemeinsamen Lautstärke; Twitchs Stumm-Knopf schaltet wie Strg+M um.
  */
-async function syncVolumes(): Promise<void> {
+async function syncVolumes(all = false): Promise<void> {
   if (volSyncing) return;
   volSyncing = true;
   try {
-    const list = [...tabs.values()].filter((t) => isMedia(t) && t.ready && t.mode === 'viewer');
-    // Aktiven Tab zuerst – von dort werden Änderungen übernommen
-    list.sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId));
-    for (const t of list) {
-      type VolInfo = { vol: number; muted: boolean; known: boolean; user: boolean };
-      let r: VolInfo | null;
-      try {
-        r = (await t.wv.executeJavaScript(VOL_READ_JS)) as VolInfo | null;
-      } catch {
-        continue;
-      }
-      if (!r) continue;
-      if (t.id === activeId && r.known && r.user) {
-        if (r.muted) {
-          // Twitchs Stumm-Knopf im aktiven Player → zentral umschalten
-          toggleMute(t);
-        } else if (Math.abs(r.vol - quickVolume) > 1) {
-          // Twitchs Regler im aktiven Player bewegt → neue gemeinsame Lautstärke
-          setCentralVolume(r.vol);
-        }
-      }
-      if (!r.known || r.muted || Math.abs(r.vol - quickVolume) > 1) {
-        await t.wv.executeJavaScript(volSetJs(quickVolume)).catch(() => {});
-      }
+    const startVol = quickVolume;
+    const media = [...tabs.values()].filter((t) => isMedia(t) && t.ready && t.mode === 'viewer');
+    // Twitchs Regler bedienen kann man nur im sichtbaren Player – den jede Sekunde prüfen. Die anderen nur
+    // alle 10 Sekunden (falls Twitch dort die Lautstärke zurücksetzt) oder sofort, wenn sie sich geändert hat.
+    const active = media.find((t) => t.id === activeId);
+    if (active) await syncVolumeOf(active, true);
+    if (all || quickVolume !== startVol || Date.now() - volBgAt > 10_000) {
+      volBgAt = Date.now();
+      for (const t of media) if (t !== active) await syncVolumeOf(t, false);
     }
   } finally {
     volSyncing = false;
+  }
+}
+
+/** Lautstärke eines Players lesen; im aktiven Player Twitchs Regler/Stumm-Knopf übernehmen; sonst angleichen */
+async function syncVolumeOf(t: Tab, isActive: boolean): Promise<void> {
+  type VolInfo = { vol: number; muted: boolean; known: boolean; user: boolean };
+  let r: VolInfo | null;
+  try {
+    r = (await t.wv.executeJavaScript(VOL_READ_JS)) as VolInfo | null;
+  } catch {
+    return;
+  }
+  if (!r) return;
+  if (isActive && r.known && r.user) {
+    if (r.muted) {
+      // Twitchs Stumm-Knopf im aktiven Player → zentral umschalten
+      toggleMute(t);
+    } else if (Math.abs(r.vol - quickVolume) > 1) {
+      // Twitchs Regler im aktiven Player bewegt → neue gemeinsame Lautstärke
+      setCentralVolume(r.vol);
+    }
+  }
+  if (!r.known || r.muted || Math.abs(r.vol - quickVolume) > 1) {
+    await t.wv.executeJavaScript(volSetJs(quickVolume)).catch(() => {});
   }
 }
 
@@ -1711,13 +1702,11 @@ function followViaPage(login: string, follow: boolean): Promise<boolean> {
       }
       return 'wait';
     })()`;
-    let clicked = false;
     const started = Date.now();
     const timer = window.setInterval(() => {
       if (Date.now() - started > 20_000) { finish(false); return; }
       wv.executeJavaScript(js).then((r: unknown) => {
         if (r === 'done') finish(true);
-        else if (r === 'clicked') clicked = true;
       }).catch(() => {});
     }, 700);
     document.body.append(wv);
@@ -2503,6 +2492,9 @@ function raidDoneScan(source: string, display: string, strict = false): { target
   return null;
 }
 
+/** Quelltext von raidDoneScan – einmal erzeugen statt bei jeder Abfrage */
+const RAID_DONE_SRC = raidDoneScan.toString();
+
 /** Klickt im Raid-Banner „Beitreten“ bzw. „Verlassen“. */
 function raidClickJs(kind: 'join' | 'leave'): string {
   const re = kind === 'join' ? '/beitreten|join|mitmachen|teilnehmen|jetzt raiden|raid now/i' : '/verlassen|leave|abbrechen|cancel/i';
@@ -2592,7 +2584,7 @@ async function watchRaids(): Promise<void> {
             continue;
           }
           const bannerGone = armed.bannerSeen && !banner && Date.now() - (armed.bannerAt ?? 0) > 2500;
-          const d = bannerGone ? null : ((await target.executeJavaScript(`(${raidDoneScan.toString()})(${JSON.stringify(t.login)}, ${JSON.stringify(nameOf(t.login))}, true)`)) as { target: string } | null)
+          const d = bannerGone ? null : ((await target.executeJavaScript(`(${RAID_DONE_SRC})(${JSON.stringify(t.login)}, ${JSON.stringify(nameOf(t.login))}, true)`)) as { target: string } | null)
             ?? ((await target.executeJavaScript(`(${raidTargetDone.toString()})(${JSON.stringify(armed.target)}, ${JSON.stringify(armed.targetName)})`)) ? { target: armed.target } : null);
           let playerAtTarget = false;
           try { playerAtTarget = new RegExp(`[?&]channel=${armed.target}(?:&|$)|twitch\\.tv/${armed.target}(?:[/?#]|$)`, 'i').test(t.wv.getURL()); } catch { /* egal */ }
@@ -2603,13 +2595,18 @@ async function watchRaids(): Promise<void> {
       }
       if (!state?.settings.raidPrompt) continue;
       try {
-        const r = (await target.executeJavaScript(RAID_JS)) as { target: string; name: string; text: string; join: boolean; leave: boolean } | null;
+        // Banner und Chatverlauf in einem Aufruf prüfen (ein Aufruf pro Tab und Runde statt zwei)
+        const both = (await target.executeJavaScript(`({ banner: ${RAID_JS}, done: (${RAID_DONE_SRC})(${JSON.stringify(t.login)}, ${JSON.stringify(nameOf(t.login))}) })`)) as {
+          banner: { target: string; name: string; text: string; join: boolean; leave: boolean } | null;
+          done: { target: string; name: string; text: string; done: boolean } | null;
+        } | null;
+        const r = both?.banner ?? null;
         if (r && r.target.toLowerCase() !== t.login) {
           showRaid({ source: t.login, target: r.target, name: r.name, guessed: false, text: r.text, join: r.join, leave: r.leave });
           continue;
         }
-        // Kein Banner (mehr)? Dann nach Twitchs Abschluss-Zeile im Chatverlauf schauen
-        const d = (await target.executeJavaScript(`(${raidDoneScan.toString()})(${JSON.stringify(t.login)}, ${JSON.stringify(nameOf(t.login))})`)) as { target: string; name: string; text: string; done: boolean } | null;
+        // Kein Banner (mehr)? Dann zählt Twitchs Abschluss-Zeile im Chatverlauf
+        const d = both?.done ?? null;
         // done=false: nur Twitchs Ansage „X raidet jetzt Y“ – Raid läuft noch, Mitraiden wartet auf den Abschluss
         if (d && d.target.toLowerCase() !== t.login) showRaid({ source: t.login, target: d.target, name: d.name, guessed: false, done: d.done, text: d.text, join: false, leave: false });
       } catch {
@@ -3459,7 +3456,6 @@ function visibleFollows(): FollowedChannel[] {
 function renderFollows(): void {
   const list = document.getElementById('follows-list')!;
   const btn = document.getElementById('follows-import') as HTMLButtonElement;
-  const count = document.getElementById('follows-count')!;
   if (followsLoading) {
     list.replaceChildren(h('p', { class: 'muted follows-msg', text: tr('Lade die Kanäle, denen du folgst …') }));
   } else if (followsError) {
@@ -4572,15 +4568,30 @@ function applyState(next: AppState): void {
     for (const t of tabs.values()) reloadTab(t);
     toast(tr`Angemeldet als ${next.auth.user ?? tr('Twitch-Nutzer')}.`);
   }
-  renderSidebar();
-  renderHome();
-  renderGiveaways();
-  renderUpdate(next);
-  renderTabBar();
-  renderNotifs();
   if (notifOpen && !next.auth.loggedIn) toggleNotifs(false);
-  syncDrops();
-  renderClaimbars();
+  scheduleRender();
+}
+
+/**
+ * Oberfläche nach einer Zustandsänderung neu zeichnen – mehrere Änderungen kurz hintereinander werden zu einem
+ * Durchgang zusammengefasst. Übersicht und Giveaways werden nur gezeichnet, wenn sie zu sehen sind
+ * (beim Umschalten dorthin zeichnet activate() sie frisch).
+ */
+let renderTimer = 0;
+function scheduleRender(): void {
+  if (renderTimer) return;
+  renderTimer = window.setTimeout(() => {
+    renderTimer = 0;
+    if (!state) return;
+    renderSidebar();
+    if (activeId === 'home') renderHome();
+    if (activeId === 'giveaways') renderGiveaways();
+    renderUpdate(state);
+    renderTabBar();
+    renderNotifs();
+    syncDrops();
+    renderClaimbars();
+  }, 30);
 }
 
 async function main(): Promise<void> {
