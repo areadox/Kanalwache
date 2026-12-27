@@ -3,6 +3,7 @@ import { RecordingFiles } from './recorder';
 import { currentLanguage, locale, setLanguage, tr } from './i18n';
 import { extractRaidTarget } from './raid';
 import { Updater } from './updater';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { clampPoll, normalizeLogin, sanitizeQuickMessages, Settings, Store } from './store';
 import { isKickInput, KickClient, KickStatus, normalizeKickSlug } from './kick';
@@ -534,13 +535,24 @@ app.on('window-all-closed', () => {
   if (!store?.config.settings.closeToTray) app.quit();
 });
 
-function iconPath(): string {
-  return path.join(__dirname, 'icon.png');
+/**
+ * Pfad zu einem Icon. In der installierten Version liegen die Icons zusätzlich entpackt neben dem App-Archiv
+ * (app.asar.unpacked, siehe „asarUnpack“ in package.json): Windows selbst kann nicht in app.asar hineinschauen –
+ * Taskleisten-/Fenster-Icon (.ico) und Symbole in Windows-Benachrichtigungen blieben sonst leer.
+ */
+function assetPath(name: string): string {
+  const p = path.join(__dirname, name);
+  const unpacked = p.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
+  return unpacked !== p && fs.existsSync(unpacked) ? unpacked : p;
 }
 
-/** Fenster-Icon: unter Windows die .ico mit allen Größen – die Taskleiste nimmt sonst gern das Standard-Symbol */
+function iconPath(): string {
+  return assetPath('icon.png');
+}
+
+/** Fenster-Icon: unter Windows die .ico mit allen Größen (scharf in Taskleiste und Alt+Tab) */
 function windowIcon(): string {
-  return path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+  return assetPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 }
 
 async function init(): Promise<void> {
