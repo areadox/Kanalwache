@@ -550,6 +550,31 @@ function iconPath(): string {
   return assetPath('icon.png');
 }
 
+/**
+ * Windows 11 holt das Symbol für Taskleiste und Alt+Tab über die App-Kennung (AppUserModelID) – und hatte dafür
+ * noch ein leeres Symbol aus alten Versionen im Zwischenspeicher. Deshalb dem Fenster ausdrücklich sagen, welche
+ * Icon-Datei es zeigen soll (die entpackte .ico, eine echte Datei), dazu das Fenster-Icon als Bild.
+ */
+function setTaskbarIcon(w: BrowserWindow): void {
+  if (process.platform !== 'win32') return;
+  try {
+    const ico = windowIcon();
+    const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+    w.setAppDetails({
+      ...(portable ? {} : { appId: 'de.areadox.kanalwache' }),
+      appIconPath: ico,
+      appIconIndex: 0,
+      relaunchCommand: `"${process.env.PORTABLE_EXECUTABLE_FILE || process.execPath}"`,
+      relaunchDisplayName: 'Kanalwache',
+    });
+    let img = nativeImage.createFromPath(ico);
+    if (img.isEmpty()) img = nativeImage.createFromPath(iconPath());
+    if (!img.isEmpty()) w.setIcon(img);
+  } catch {
+    // ohne eigenes Symbol geht es auch
+  }
+}
+
 /** Fenster-Icon: unter Windows die .ico mit allen Größen (scharf in Taskleiste und Alt+Tab) */
 function windowIcon(): string {
   return assetPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -646,6 +671,7 @@ function createWindow(): void {
       backgroundThrottling: false,
     },
   });
+  setTaskbarIcon(win);
   // Rechtsklick (Einfügen usw.) auch im Kanalwache-Fenster selbst, z. B. in den Einstellungen
   attachContextMenu(win.webContents);
   loadPage();
