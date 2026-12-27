@@ -570,6 +570,44 @@ function fixAppIdRegistration(): void {
 }
 
 /**
+ * Verwaiste Verknüpfungen mit der App-Kennung von Kanalwache entfernen. Frühe portable Versionen (deren .exe
+ * intern noch „Electron“ hieß und aus einem Temp-Ordner lief) haben z. B. „Electron.lnk“ im Startmenü
+ * hinterlassen. Windows nimmt diese Verknüpfung für Name und Symbol in Taskleiste und Alt+Tab – mit
+ * gelöschtem Ziel: „Electron“ und das Standard-Symbol. Gelöscht wird nur, was die Kennung von Kanalwache
+ * trägt und auf eine nicht mehr vorhandene Datei zeigt.
+ */
+function removeStaleShortcuts(): void {
+  if (process.platform !== 'win32') return;
+  const appData = process.env.APPDATA;
+  if (!appData) return;
+  const dirs = [
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'),
+  ];
+  let removed = 0;
+  for (const dir of dirs) {
+    let names: string[] = [];
+    try { names = fs.readdirSync(dir).filter((n) => n.toLowerCase().endsWith('.lnk')); } catch { continue; }
+    for (const name of names) {
+      const file = path.join(dir, name);
+      try {
+        const link = shell.readShortcutLink(file);
+        const ours = link.appUserModelId === APP_ID
+          || (name.toLowerCase() === 'electron.lnk' && path.basename(link.target ?? '').toLowerCase() === 'kanalwache.exe');
+        if (ours && link.target && !fs.existsSync(link.target)) {
+          fs.unlinkSync(file);
+          removed++;
+        }
+      } catch {
+        // keine lesbare Verknüpfung – liegen lassen
+      }
+    }
+  }
+  // Explorer anweisen, Symbole/Verknüpfungen neu einzulesen
+  if (removed) execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {});
+}
+
+/**
  * Windows 11 holt das Symbol für Taskleiste und Alt+Tab über die App-Kennung (AppUserModelID) – und hatte dafür
  * noch ein leeres Symbol aus alten Versionen im Zwischenspeicher. Deshalb dem Fenster ausdrücklich sagen, welche
  * Icon-Datei es zeigen soll (die entpackte .ico, eine echte Datei), dazu das Fenster-Icon als Bild.
@@ -605,6 +643,7 @@ async function init(): Promise<void> {
   if (!process.env.PORTABLE_EXECUTABLE_FILE) {
     app.setAppUserModelId(APP_ID);
     fixAppIdRegistration();
+    removeStaleShortcuts();
   }
   Menu.setApplicationMenu(null);
   // Twitch-Seiten sollen immer dunkel erscheinen
