@@ -3,6 +3,7 @@ import { RecordingFiles } from './recorder';
 import { currentLanguage, locale, setLanguage, tr } from './i18n';
 import { extractRaidTarget } from './raid';
 import { Updater } from './updater';
+import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { clampPoll, normalizeLogin, sanitizeQuickMessages, Settings, Store } from './store';
@@ -550,6 +551,24 @@ function iconPath(): string {
   return assetPath('icon.png');
 }
 
+const APP_ID = 'de.areadox.kanalwache';
+
+/**
+ * Windows 11 nimmt Name und Symbol für Taskleiste, Alt+Tab und das Rechtsklick-Menü der Taskleiste aus dem
+ * Registry-Eintrag zur App-Kennung (HKCU\Software\Classes\AppUserModelId\<Kennung>), wenn es ihn gibt.
+ * Den legt Electron für Benachrichtigungen an – bei Kanalwache mit dem Namen „Electron“ und ohne gültiges
+ * Symbol. Deshalb bei jedem Start richtigstellen: Name „Kanalwache“, Symbol = entpackte Icon-Datei.
+ */
+function fixAppIdRegistration(): void {
+  if (process.platform !== 'win32') return;
+  const key = `HKCU\\Software\\Classes\\AppUserModelId\\${APP_ID}`;
+  const set = (name: string, value: string) =>
+    new Promise<void>((resolve) => {
+      execFile('reg', ['add', key, '/v', name, '/t', 'REG_SZ', '/d', value, '/f'], { windowsHide: true }, () => resolve());
+    });
+  void set('DisplayName', 'Kanalwache').then(() => set('IconUri', iconPath()));
+}
+
 /**
  * Windows 11 holt das Symbol für Taskleiste und Alt+Tab über die App-Kennung (AppUserModelID) – und hatte dafür
  * noch ein leeres Symbol aus alten Versionen im Zwischenspeicher. Deshalb dem Fenster ausdrücklich sagen, welche
@@ -561,7 +580,7 @@ function setTaskbarIcon(w: BrowserWindow): void {
     const ico = windowIcon();
     const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
     w.setAppDetails({
-      ...(portable ? {} : { appId: 'de.areadox.kanalwache' }),
+      ...(portable ? {} : { appId: APP_ID }),
       appIconPath: ico,
       appIconIndex: 0,
       relaunchCommand: `"${process.env.PORTABLE_EXECUTABLE_FILE || process.execPath}"`,
@@ -583,7 +602,10 @@ function windowIcon(): string {
 async function init(): Promise<void> {
   // Installiert: gleiche App-ID wie die Startmenü-Verknüpfung des Installers → Taskleiste zeigt deren Icon.
   // Portable: keine Verknüpfung mit dieser ID → ohne eigene ID nimmt Windows das Icon aus der .exe.
-  if (!process.env.PORTABLE_EXECUTABLE_FILE) app.setAppUserModelId('de.areadox.kanalwache');
+  if (!process.env.PORTABLE_EXECUTABLE_FILE) {
+    app.setAppUserModelId(APP_ID);
+    fixAppIdRegistration();
+  }
   Menu.setApplicationMenu(null);
   // Twitch-Seiten sollen immer dunkel erscheinen
   nativeTheme.themeSource = 'dark';
