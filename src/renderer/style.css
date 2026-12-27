@@ -582,6 +582,8 @@ dialog.wide .settings { max-height: 90vh; overflow-y: auto; }
 .tabs-scroll {
   display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; height: 100%;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  /* Tabs, die ins Bild geholt werden, nicht unter dem ausgeblendeten Rand parken */
+  scroll-padding-inline: 28px;
 }
 .tabs-scroll::-webkit-scrollbar { display: none; }
 .tabs-scroll.fade-left { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); }
@@ -602,7 +604,7 @@ dialog.wide .settings { max-height: 90vh; overflow-y: auto; }
 
 /* Stumm-Knopf nur am aktiven Tab, beim Drüberfahren oder wenn stumm */
 .tabs-scroll .tab:not(:hover):not(.is-muted) .tab-mute { display: none; }
-.tabs-scroll .tab:not(.active):not(:hover) .tab-btn:not(.tab-mute) { opacity: .45; }
+.tabs-scroll .tab:not(.active):not(:hover) .tab-btn:not(.tab-mute) { opacity: .65; }
 .tabs-scroll .tab { padding-right: 2px; gap: 6px; }
 .tab.is-muted .tab-mute { color: var(--warn); }
 .tabs-scroll .tab:not(.active) .tag { display: none; }

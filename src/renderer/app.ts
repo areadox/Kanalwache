@@ -801,19 +801,61 @@ function updateScrollButtons(): void {
   if (!sc || !left || !right) return;
   const overflow = sc.scrollWidth > sc.clientWidth + 2;
   left.hidden = right.hidden = !overflow;
-  (left as HTMLButtonElement).disabled = sc.scrollLeft <= 1;
-  (right as HTMLButtonElement).disabled = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
+  // Bei Windows-Skalierung (125 % …) bleibt beim Scrollen ganz nach rechts oft ein Rest unter 1 px –
+  // mit 1 px Toleranz blieb der Rand ausgeblendet und das X des letzten Tabs kaum sichtbar.
+  const atStart = sc.scrollLeft <= 3;
+  const atEnd = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 3;
+  (left as HTMLButtonElement).disabled = atStart;
+  (right as HTMLButtonElement).disabled = atEnd;
   // Kanten andeuten, wenn links/rechts noch Tabs versteckt sind
-  sc.classList.toggle('fade-left', overflow && sc.scrollLeft > 1);
-  sc.classList.toggle('fade-right', overflow && sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 1);
+  sc.classList.toggle('fade-left', overflow && !atStart);
+  sc.classList.toggle('fade-right', overflow && !atEnd);
+}
+
+/**
+ * Die Tab-Leiste wird bei jeder Statusänderung neu aufgebaut (Live-Abfrage, Giveaways, Kanalpunkte …), in
+ * aktiven Chats mehrmals pro Sekunde. Passiert das zwischen Drücken und Loslassen der Maus, ist das
+ * gedrückte X schon ersetzt und der Klick geht verloren. Deshalb: solange die Maus in der Leiste gedrückt
+ * ist, nicht neu aufbauen – direkt nach dem Klick wird es nachgeholt.
+ */
+let tabbarPressed = false;
+let tabbarPending = false;
+
+function setupTabbarGuard(): void {
+  const bar = document.getElementById('tabbar')!;
+  let safety = 0;
+  bar.addEventListener('pointerdown', () => {
+    tabbarPressed = true;
+    // Sicherheitsnetz: Wird die Maus über einem Stream losgelassen, bekommt das Fenster kein pointerup mit
+    clearTimeout(safety);
+    safety = window.setTimeout(release, 1500);
+  }, true);
+  function release(): void {
+    clearTimeout(safety);
+    if (!tabbarPressed) return;
+    tabbarPressed = false;
+    // erst nach dem Klick (der im selben Durchlauf nach pointerup kommt) neu aufbauen
+    if (tabbarPending) setTimeout(() => { if (!tabbarPressed && tabbarPending) renderTabBar(); }, 0);
+  }
+  for (const ev of ['pointerup', 'pointercancel', 'dragend', 'blur']) window.addEventListener(ev, release, true);
 }
 
 const tabsResize = new ResizeObserver(() => updateScrollButtons());
 
 function renderTabBar(): void {
+  if (tabbarPressed) { tabbarPending = true; return; }
+  tabbarPending = false;
   const bar = document.getElementById('tabbar')!;
   const oldScroll = bar.querySelector<HTMLElement>('.tabs-scroll');
-  if (oldScroll) tabScroll = oldScroll.scrollLeft;
+  // ganz rechts gescrollt? Dann nach dem Neuaufbau wieder ganz rechts (nicht auf die alte Pixelzahl)
+  let tabScrollAtEnd = false;
+  if (oldScroll) {
+    tabScroll = oldScroll.scrollLeft;
+    tabScrollAtEnd = oldScroll.scrollWidth > oldScroll.clientWidth + 2 && oldScroll.scrollLeft + oldScroll.clientWidth >= oldScroll.scrollWidth - 3;
+  }
+  // Pfeile so übernehmen, wie sie waren – sonst ist die Leiste beim Zurückscrollen kurz breiter und
+  // landet zu weit links: der letzte Tab rutscht dann unter Pfeil/Listen-Knopf und sein X ist nicht klickbar.
+  const arrowsShown = !(document.getElementById('tabs-right') as HTMLButtonElement | null)?.hidden;
 
   const fixed = h('div', { class: 'tabs-fixed' },
     h('button', { class: `tab home-tab${activeId === 'home' ? ' active' : ''}`, type: 'button', title: tr('Übersicht (Strg+1)'), onclick: () => activate('home') },
@@ -851,9 +893,9 @@ function renderTabBar(): void {
   });
 
   const step = () => Math.max(160, scroller.clientWidth * 0.7);
-  const leftBtn = h('button', { id: 'tabs-left', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach links'), hidden: true,
+  const leftBtn = h('button', { id: 'tabs-left', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach links'), hidden: !arrowsShown,
     onclick: () => scroller.scrollBy({ left: -step(), behavior: 'smooth' }) }, icon('left'));
-  const rightBtn = h('button', { id: 'tabs-right', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach rechts'), hidden: true,
+  const rightBtn = h('button', { id: 'tabs-right', class: 'icon-btn scroll-btn', type: 'button', title: tr('Nach rechts'), hidden: !arrowsShown,
     onclick: () => scroller.scrollBy({ left: step(), behavior: 'smooth' }) }, icon('right'));
   const listBtn = h('button', {
     id: 'tabs-list-btn', class: `icon-btn list-btn${tabListOpen ? ' on-accent' : ''}`, type: 'button', title: tr('Alle Tabs anzeigen (Strg+K)'),
@@ -946,7 +988,11 @@ function renderTabBar(): void {
   }
 
   bar.replaceChildren(...parts.filter((x): x is Node => !!x && typeof x !== 'string'));
-  scroller.scrollLeft = tabScroll;
+  const restoreScroll = () => { scroller.scrollLeft = tabScrollAtEnd ? scroller.scrollWidth : tabScroll; };
+  restoreScroll();
+  // Haben sich die Pfeile ein-/ausgeblendet, ändert sich die Breite – dann noch einmal einstellen
+  updateScrollButtons();
+  restoreScroll();
   tabsResize.disconnect();
   tabsResize.observe(scroller);
   // Neu aktivierten Tab sichtbar machen
@@ -4555,6 +4601,7 @@ async function main(): Promise<void> {
     if (r.ok) input.value = '';
   });
 
+  setupTabbarGuard();
   setupPlatformSwitch();
   setupHelp();
   const kForm = document.getElementById('kick-form') as HTMLFormElement;
