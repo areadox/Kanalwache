@@ -611,6 +611,23 @@ const EN: Record<string, string> = {
   'Bei Kick anmelden (zum Chatten)': 'Log in to Kick (to chat)',
   '{0} öffnen (Kick)': 'Open {0} (Kick)',
   'Kick-Kanal hinzufügen (Name oder Link)': 'Add Kick channel (name or link)',
+  'Hilfe & Fehler melden': 'Help & bug reports',
+  'Kanalwache ist noch in der Beta.': 'Kanalwache is still in beta.',
+  'Es kann noch Fehler geben, und manches ändert sich von Version zu Version. Wenn etwas nicht klappt, melde es bitte – jede Meldung hilft, Kanalwache besser zu machen.': 'There may still be bugs, and some things change from version to version. If something does not work, please report it – every report helps make Kanalwache better.',
+  'Fehler melden': 'Report a bug',
+  'Öffnet ein Formular auf GitHub. Version und System sind schon eingetragen – beschreib nur, was passiert ist. Dafür brauchst du ein (kostenloses) GitHub-Konto.': 'Opens a form on GitHub. Version and system are already filled in – just describe what happened. You need a (free) GitHub account for this.',
+  'Idee oder Wunsch': 'Idea or wish',
+  'Vorschlag für eine neue Funktion schicken.': 'Suggest a new feature.',
+  'Vorschlag senden': 'Send suggestion',
+  'Infos zum System kopieren': 'Copy system info',
+  'Version, System und Einstellungen (ohne Anmeldedaten) in die Zwischenablage – praktisch, wenn du den Fehler anders meldest.': 'Version, system and settings (without login data) to the clipboard – handy if you report the bug another way.',
+  'Kopieren': 'Copy',
+  'Bekannte Fehler': 'Known bugs',
+  'Schon gemeldete Fehler und Wünsche ansehen – vielleicht gibt es deinen schon.': 'See bugs and wishes already reported – yours may already be there.',
+  'Ansehen': 'View',
+  'Anleitung': 'Manual',
+  'Alle Funktionen und Tastenkürzel erklärt.': 'All features and shortcuts explained.',
+  'Infos in die Zwischenablage kopiert.': 'Info copied to the clipboard.',
 };
 
 export const LANG: 'de' | 'en' = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';

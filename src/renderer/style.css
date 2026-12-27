@@ -1181,3 +1181,10 @@ body.sb-collapsed .platform-switch { flex-direction: column; margin: 4px 6px 0; 
 body.sb-collapsed .pf-label { display: none; }
 body.sb-collapsed .pf-btn { padding: 0; gap: 3px; }
 body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; }
+
+/* Hilfe & Fehler melden */
+.beta-note { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(255, 176, 32, .45); border-radius: 10px; background: rgba(255, 176, 32, .08); font-size: 13px; }
+.beta-note p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
+.beta-badge { flex: none; padding: 2px 7px; border-radius: 5px; background: #ffb020; color: #1a1200; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
+/* letzter Abschnitt soll beim Anspringen ganz nach oben scrollen können */
+#st-help { min-height: calc(100% - 24px); }

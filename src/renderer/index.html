@@ -128,6 +128,7 @@
         <button type="button" class="st-nav-btn" data-sec="st-channels"><span class="st-ico" data-icon="star"></span>Konto &amp; Kanäle</button>
         <button type="button" class="st-nav-btn" data-sec="st-rec"><span class="st-ico" data-icon="record"></span>Aufnahmen</button>
         <button type="button" class="st-nav-btn" data-sec="st-app"><span class="st-ico" data-icon="gear"></span>Programm &amp; Updates</button>
+        <button type="button" class="st-nav-btn" data-sec="st-help"><span class="st-ico" data-icon="help"></span>Hilfe &amp; Fehler melden</button>
       </nav>
       <div class="st-content" id="st-content">
       <section class="st-sec" id="st-streams" data-title="Streams &amp; Ton">
@@ -293,6 +294,26 @@
           <div class="st-row"><span class="st-text"><span class="st-title">Version</span><span id="upd-version" class="st-desc"></span><span id="upd-status" class="st-desc"></span></span>
             <button type="button" class="btn small" id="btn-upd-check">Nach Updates suchen</button></div>
           <label class="st-row"><span class="st-text"><span class="st-title">Automatisch nach Updates suchen</span><span class="st-desc">Beim Start und alle 6 Stunden.</span></span><input type="checkbox" class="switch" data-setting="autoUpdate"></label>
+        </div>
+      </section>
+      <section class="st-sec" id="st-help" data-title="Hilfe &amp; Fehler melden">
+        <h3><span class="st-ico" data-icon="help"></span>Hilfe &amp; Fehler melden</h3>
+        <div class="beta-note">
+          <span class="beta-badge">BETA</span>
+          <div><strong>Kanalwache ist noch in der Beta.</strong>
+          <p>Es kann noch Fehler geben, und manches ändert sich von Version zu Version. Wenn etwas nicht klappt, melde es bitte – jede Meldung hilft, Kanalwache besser zu machen.</p></div>
+        </div>
+        <div class="st-card">
+          <div class="st-row"><span class="st-text"><span class="st-title">Fehler melden</span><span class="st-desc">Öffnet ein Formular auf GitHub. Version und System sind schon eingetragen – beschreib nur, was passiert ist. Dafür brauchst du ein (kostenloses) GitHub-Konto.</span></span>
+            <button type="button" class="btn small primary" id="btn-bug">Fehler melden</button></div>
+          <div class="st-row"><span class="st-text"><span class="st-title">Idee oder Wunsch</span><span class="st-desc">Vorschlag für eine neue Funktion schicken.</span></span>
+            <button type="button" class="btn small" id="btn-idea">Vorschlag senden</button></div>
+          <div class="st-row"><span class="st-text"><span class="st-title">Infos zum System kopieren</span><span class="st-desc">Version, System und Einstellungen (ohne Anmeldedaten) in die Zwischenablage – praktisch, wenn du den Fehler anders meldest.</span></span>
+            <button type="button" class="btn small" id="btn-diag">Kopieren</button></div>
+          <div class="st-row"><span class="st-text"><span class="st-title">Bekannte Fehler</span><span class="st-desc">Schon gemeldete Fehler und Wünsche ansehen – vielleicht gibt es deinen schon.</span></span>
+            <button type="button" class="btn small" id="btn-issues">Ansehen</button></div>
+          <div class="st-row"><span class="st-text"><span class="st-title">Anleitung</span><span class="st-desc">Alle Funktionen und Tastenkürzel erklärt.</span></span>
+            <button type="button" class="btn small" id="btn-readme">Öffnen</button></div>
         </div>
       </section>
       <p class="st-empty muted" id="st-empty" hidden>Keine Einstellung passt zu deiner Suche.</p>

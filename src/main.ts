@@ -1127,7 +1127,32 @@ async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boole
   return { ok: false, error: tr('Ungültige Anfrage.') };
 }
 
+/** Infos für Fehlerberichte – ohne Anmeldedaten, Kanäle oder Tokens */
+function diagInfo(): Record<string, string> {
+  const s = store.config.settings as unknown as Record<string, unknown>;
+  const settings = Object.entries(s)
+    // nur Schalter und Zahlen – keine Ordnerpfade oder Texte
+    .filter(([, v]) => typeof v === 'boolean' || typeof v === 'number')
+    .map(([k, v]) => `${k}=${v}`)
+    .join(', ');
+  return {
+    version: app.getVersion(),
+    build: updater.portable ? 'portable' : 'installiert',
+    os: `${process.platform} ${process.getSystemVersion()} (${process.arch})`,
+    electron: process.versions.electron ?? '',
+    chrome: process.versions.chrome ?? '',
+    language: currentLanguage(),
+    twitch: auth.loggedIn ? 'angemeldet' : 'nicht angemeldet',
+    kick: `${kickAuth ? 'angemeldet' : 'nicht angemeldet'}, ${store.config.kick.length} Kanäle`,
+    channels: String(store.config.favorites.length),
+    lastError: lastError ?? kickError ?? '–',
+    settings,
+  };
+}
+
 function registerIpc(): void {
+  ipcMain.handle('diag-info', () => diagInfo());
+  ipcMain.handle('copy-text', (_e, text: unknown) => { if (typeof text === 'string') clipboard.writeText(text); });
   ipcMain.handle('import-login', (_e, platform: unknown, value: unknown) => importLogin(platform, value));
 
   ipcMain.handle('get-state', () => buildState());

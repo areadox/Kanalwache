@@ -2,6 +2,8 @@
 
 [🇩🇪 Deutsch](README.md) · 🇬🇧 English
 
+> ⚠️ **Beta:** Kanalwache is still in beta. There may still be bugs, and some things change from version to version. Please report bugs via **Settings → Help & bug reports** or directly under [Issues](https://github.com/areadox/Kanalwache/issues).
+
 Your own Twitch viewer for Windows: your channel and your favourite channels in one place. As soon as one goes live, Kanalwache lets you know – and, if you like, opens the stream automatically with your Twitch account, so that you count as a normal viewer, can chat and collect channel points.
 
 > The interface is available in German and English. By default it follows the Windows language; you can change it under **Settings → Program & updates → Sprache / Language**.
@@ -317,6 +319,15 @@ The update function has been available since version 0.0.8 – older versions ha
 The cogwheel at the bottom left opens the settings: the sections on the left (Streams & sound, Chat & quick bar, Translator, Giveaways & Raids, Channel points & drops, Notifications & display, Account & channels, Recordings, Program & updates), the settings on the right as switches with a short explanation. Clicking a section jumps to it; the search field at the top filters by keyword (e.g. "Drops", "Tray", "stumm").
 
 **Starting with Windows:** Kanalwache opens its window quite normally when Windows starts. Only if "Start hidden in the notification area" is also on does it start invisibly in the notification area.
+
+## Help & bug reports
+
+Under **Settings → Help & bug reports**:
+
+- **Report a bug** opens a form on GitHub with version, system and settings already filled in – you only describe what happened. You need a free GitHub account for this.
+- **Send suggestion** for ideas and wishes.
+- **Copy system info** puts version, system and settings on the clipboard (without login data, channel names or folder paths) – handy if you report the bug another way.
+- **Known bugs** shows the bugs and wishes already reported, **Manual** opens this page.
 
 ## Notes
 

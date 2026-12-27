@@ -51,6 +51,7 @@ const ICONS = {
   star: '<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>',
   sword: '<svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>',
   compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.9"/><path d="M12 17.2v.1"/></svg>',
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9Z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   flame: '<svg viewBox="0 0 24 24"><path d="M12 21c-4 0-7-2.8-7-6.6 0-3.1 2-5.2 3.6-6.9.4 1.8 1.4 3 2.6 3.5C11 7.6 12.4 5 15 3c-.2 2.7.7 4.4 2 6 1.2 1.5 2 3.1 2 5.2 0 3.9-3 6.8-7 6.8Z"/></svg>',
@@ -1864,7 +1865,7 @@ function renderUpdate(next: AppState): void {
 function renderUpdateSettings(): void {
   if (!state) return;
   const u = state.update;
-  document.getElementById('upd-version')!.textContent = `Version ${u.version} · ${u.portable ? 'portable' : tr('installiert')}`;
+  document.getElementById('upd-version')!.textContent = `Version ${u.version} (Beta) · ${u.portable ? 'portable' : tr('installiert')}`;
   const st = u.state;
   const btn = document.getElementById('btn-upd-check') as HTMLButtonElement;
   btn.disabled = st.kind === 'checking' || st.kind === 'downloading';
@@ -4388,6 +4389,51 @@ async function resetKickLogin(quiet = false): Promise<void> {
   syncSettingsForm();
 }
 
+// ---------- Hilfe & Fehler melden ----------
+
+const REPO_URL = 'https://github.com/areadox/Kanalwache';
+
+function diagText(d: Record<string, string>): string {
+  return [
+    `Kanalwache ${d.version} (${d.build})`,
+    `System: ${d.os}`,
+    `Electron ${d.electron} / Chrome ${d.chrome}`,
+    `Sprache: ${d.language}`,
+    `Twitch: ${d.twitch} · ${d.channels} Kanäle`,
+    `Kick: ${d.kick}`,
+    `Letzter Fehler: ${d.lastError}`,
+    `Einstellungen: ${d.settings}`,
+  ].join('\n');
+}
+
+async function openIssue(kind: 'bug' | 'idea'): Promise<void> {
+  const d = await api.diagInfo();
+  const en = document.documentElement.lang === 'en';
+  const body = kind === 'bug'
+    ? (en
+      ? `**What happened?**\n\n\n**What did you expect instead?**\n\n\n**Steps to reproduce**\n1. \n2. \n\n**System**\n\`\`\`\n${diagText(d)}\n\`\`\``
+      : `**Was ist passiert?**\n\n\n**Was hättest du stattdessen erwartet?**\n\n\n**So lässt es sich nachstellen**\n1. \n2. \n\n**System**\n\`\`\`\n${diagText(d)}\n\`\`\``)
+    : (en
+      ? `**What would you like?**\n\n\n**What would it help with?**\n\n\n_Kanalwache ${d.version}_`
+      : `**Was wünschst du dir?**\n\n\n**Wobei würde es helfen?**\n\n\n_Kanalwache ${d.version}_`);
+  const title = kind === 'bug' ? (en ? '[Bug] ' : '[Fehler] ') : (en ? '[Idea] ' : '[Idee] ');
+  const label = kind === 'bug' ? 'bug' : 'enhancement';
+  const url = `${REPO_URL}/issues/new?labels=${label}&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  void api.openExternal(url);
+}
+
+function setupHelp(): void {
+  document.getElementById('btn-bug')!.addEventListener('click', () => void openIssue('bug'));
+  document.getElementById('btn-idea')!.addEventListener('click', () => void openIssue('idea'));
+  document.getElementById('btn-issues')!.addEventListener('click', () => void api.openExternal(`${REPO_URL}/issues`));
+  document.getElementById('btn-readme')!.addEventListener('click', () =>
+    void api.openExternal(`${REPO_URL}/blob/main/${document.documentElement.lang === 'en' ? 'README.en.md' : 'README.md'}`));
+  document.getElementById('btn-diag')!.addEventListener('click', async () => {
+    await api.copyText(diagText(await api.diagInfo()));
+    toast(tr('Infos in die Zwischenablage kopiert.'));
+  });
+}
+
 // ---------- Anmeldung über den externen Browser ----------
 
 let extLoginOpen: 'twitch' | 'kick' | null = null;
@@ -4510,6 +4556,7 @@ async function main(): Promise<void> {
   });
 
   setupPlatformSwitch();
+  setupHelp();
   const kForm = document.getElementById('kick-form') as HTMLFormElement;
   const kInput = document.getElementById('kick-input') as HTMLInputElement;
   const kErr = document.getElementById('kick-error')!;

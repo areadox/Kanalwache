@@ -2,6 +2,8 @@
 
 🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
 
+> ⚠️ **Beta:** Kanalwache ist noch in der Beta. Es kann noch Fehler geben, und manches ändert sich von Version zu Version. Fehler bitte über **Einstellungen → Hilfe & Fehler melden** oder direkt unter [Issues](https://github.com/areadox/Kanalwache/issues) melden.
+
 Ein eigener Twitch-Viewer für Windows: dein Kanal und deine Lieblingskanäle an einem Ort. Sobald einer live geht, meldet sich Kanalwache – und öffnet den Stream auf Wunsch automatisch mit deinem Twitch-Account, sodass du ganz normal als Zuschauer zählst, chatten kannst und Kanalpunkte sammelst.
 
 > Die Oberfläche gibt es auf Deutsch und Englisch. Voreingestellt richtet sie sich nach Windows; umstellen geht unter **Einstellungen → Programm & Updates → Sprache / Language**.
@@ -317,6 +319,15 @@ Die Update-Funktion gibt es ab Version 0.0.8 – ältere Versionen müssen einma
 Das Zahnrad unten links öffnet die Einstellungen: links die Bereiche (Streams & Ton, Chat & Schnellleiste, Giveaways & Raids, Kanalpunkte & Drops, Benachrichtigungen & Anzeige, Konto & Kanäle, Aufnahmen, Programm & Updates), rechts die Einstellungen als Schalter mit kurzer Erklärung. Klick auf einen Bereich springt dorthin; das Suchfeld oben filtert nach Stichwort (z. B. „Drops“, „Tray“, „stumm“).
 
 **Mit Windows starten:** Kanalwache öffnet beim Windows-Start ganz normal sein Fenster. Nur wenn zusätzlich „Versteckt im Infobereich starten“ an ist, startet es unsichtbar im Infobereich.
+
+## Hilfe & Fehler melden
+
+Unter **Einstellungen → Hilfe & Fehler melden**:
+
+- **Fehler melden** öffnet ein Formular auf GitHub, in dem Version, System und Einstellungen schon eingetragen sind – du beschreibst nur, was passiert ist. Dafür brauchst du ein kostenloses GitHub-Konto.
+- **Vorschlag senden** für Ideen und Wünsche.
+- **Infos zum System kopieren** legt Version, System und Einstellungen in die Zwischenablage (ohne Anmeldedaten, Kanalnamen oder Ordnerpfade) – praktisch, wenn du den Fehler anders meldest.
+- **Bekannte Fehler** zeigt die schon gemeldeten Fehler und Wünsche, **Anleitung** öffnet diese Seite.
 
 ## Hinweise
 
