@@ -53,6 +53,7 @@ const ICONS = {
   compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.9"/><path d="M12 17.2v.1"/></svg>',
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9Z"/></svg>',
+  antenna: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="2"/><path d="M12 12v9M8 14a5.7 5.7 0 0 1 0-8M16 6a5.7 5.7 0 0 1 0 8M5 17a10 10 0 0 1 0-14M19 3a10 10 0 0 1 0 14"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   flame: '<svg viewBox="0 0 24 24"><path d="M12 21c-4 0-7-2.8-7-6.6 0-3.1 2-5.2 3.6-6.9.4 1.8 1.4 3 2.6 3.5C11 7.6 12.4 5 15 3c-.2 2.7.7 4.4 2 6 1.2 1.5 2 3.1 2 5.2 0 3.9-3 6.8-7 6.8Z"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
@@ -1971,7 +1972,10 @@ function renderUpdate(next: AppState): void {
   } else {
     box.replaceChildren();
   }
-  if ((document.getElementById('settings') as HTMLDialogElement).open) renderUpdateSettings();
+  if ((document.getElementById('settings') as HTMLDialogElement).open) {
+    renderUpdateSettings();
+    renderServerSettings();
+  }
 }
 
 function renderUpdateSettings(): void {
@@ -2887,6 +2891,7 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
     ),
     h('span', { class: 'channel-flags' },
       c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
+      c.server && state?.settings.serverOn ? h('span', { class: 'flag', title: tr('Wird dem Simulat-Streamer gemeldet') }, icon('antenna')) : null,
       c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null,
       !opts.own && channelWantsPage(c) ? h('span', { class: 'flag', title: tr('Zeigt die ganze Twitch-Seite') }, icon('globe')) : null,
       isMod(c.login) && c.openAsMod ? h('span', { class: 'flag mod', title: tr('Öffnet gleich die Mod-Ansicht') }, icon('shield')) : null),
@@ -2904,6 +2909,7 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
         e.stopPropagation();
         void api.updateChannel(c.login, { autoOpen: !c.autoOpen });
       }, c.autoOpen ? 'on' : 'off'),
+      opts.own ? null : serverButton(c, (on) => void api.updateChannel(c.login, { server: on })),
       opts.own ? null : pageButton(c, false),
       isMod(c.login)
         ? iconButton('shield', c.openAsMod ? tr('Beim Live-Gehen normal öffnen') : tr('Beim Live-Gehen gleich die Mod-Ansicht öffnen'), (e) => {
@@ -2929,6 +2935,15 @@ function channelRow(c: ChannelView, opts: { own: boolean; index?: number; count?
   return row;
 }
 
+/** Kanal dem Simulat-Streamer melden – nur zu sehen, wenn die Verbindung eingeschaltet ist */
+function serverButton(c: ChannelView, set: (on: boolean) => void): HTMLElement | null {
+  if (!state?.settings.serverOn) return null;
+  return iconButton('antenna', c.server ? tr('Dem Simulat-Streamer nicht mehr melden') : tr('Dem Simulat-Streamer melden, wenn live'), (e) => {
+    e.stopPropagation();
+    set(!c.server);
+  }, c.server ? 'on srv' : 'off srv');
+}
+
 /** Kick-Kanal in der Seitenleiste – wie ein Twitch-Kanal, aber ohne Twitch-Extras (Giveaways, Favoriten, Mod) */
 function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
   const s = c.status;
@@ -2944,6 +2959,7 @@ function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
       h('span', { class: 'channel-sub' }, sub)),
     h('span', { class: 'channel-flags' },
       c.notify ? h('span', { class: 'flag', title: tr('Benachrichtigung an') }, icon('bell')) : null,
+      c.server && state?.settings.serverOn ? h('span', { class: 'flag', title: tr('Wird dem Simulat-Streamer gemeldet') }, icon('antenna')) : null,
       c.autoOpen ? h('span', { class: 'flag', title: tr('Schaut automatisch zu, wenn live') }, icon('eye')) : null,
       channelWantsPage(c) ? h('span', { class: 'flag', title: tr('Zeigt die ganze Kick-Seite') }, icon('globe')) : null),
     s?.live ? h('span', { class: 'viewers', text: fmtViewers(s.viewers) }) : null,
@@ -2956,6 +2972,7 @@ function kickRow(c: ChannelView, index: number, count: number): HTMLElement {
         e.stopPropagation();
         void api.kickUpdate(c.login, { autoOpen: !c.autoOpen });
       }, c.autoOpen ? 'on' : 'off'),
+      serverButton(c, (on) => void api.kickUpdate(c.login, { server: on })),
       pageButton(c, true),
       index > 0 ? iconButton('up', tr('Nach oben'), (e) => { e.stopPropagation(); void api.kickMove(c.login, -1); }, 'hover-only') : null,
       index < count - 1 ? iconButton('down', tr('Nach unten'), (e) => { e.stopPropagation(); void api.kickMove(c.login, 1); }, 'hover-only') : null,
@@ -4299,7 +4316,29 @@ function setupRulesDialog(): void {
   document.getElementById('btn-rules')!.addEventListener('click', openRulesDialog);
 }
 
+/** Status der Verbindung und Zahl der gemeldeten Kanäle in den Einstellungen */
+function renderServerSettings(): void {
+  if (!state) return;
+  const { state: st, message } = state.server;
+  const el = document.getElementById('server-status')!;
+  el.className = `st-desc srv-${message && st === 'connected' ? 'error' : st}`;
+  el.textContent = message ?? (st === 'connected' ? tr('Verbunden') : st === 'connecting' ? tr('Verbindet …') : tr('Ausgeschaltet'));
+  const all = [...state.favorites, ...state.kick];
+  document.getElementById('server-channels')!.textContent =
+    tr`${all.filter((c) => c.server).length} von ${all.length}. Einzeln wählst du sie in der Kanalliste über das Funk-Symbol, sobald die Verbindung eingeschaltet ist.`;
+}
+
+async function reportAllChannels(on: boolean): Promise<void> {
+  if (!state) return;
+  await Promise.all([
+    ...state.favorites.filter((c) => c.server !== on).map((c) => api.updateChannel(c.login, { server: on })),
+    ...state.kick.filter((c) => c.server !== on).map((c) => api.kickUpdate(c.login, { server: on })),
+  ]);
+}
+
 function setupSettings(): void {
+  document.getElementById('btn-server-all')!.addEventListener('click', () => void reportAllChannels(true));
+  document.getElementById('btn-server-none')!.addEventListener('click', () => void reportAllChannels(false));
   const dialog = document.getElementById('settings') as HTMLDialogElement;
   document.getElementById('btn-settings')!.append(icon('gear'));
   document.getElementById('btn-check')!.append(icon('refresh'));
@@ -4442,6 +4481,7 @@ function setupTranslatorSettings(): void {
 function syncSettingsForm(): void {
   if (!state) return;
   renderUpdateSettings();
+  renderServerSettings();
   void api.recDir().then((d) => { document.getElementById('rec-dir')!.textContent = d; });
   const dialog = document.getElementById('settings')!;
   for (const el of dialog.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-setting]')) {

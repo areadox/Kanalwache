@@ -17,6 +17,8 @@ interface ChannelView {
   autoOpen: boolean;
   notify: boolean;
   openAsMod: boolean;
+  /** Dem Simulat-Streamer melden, wenn der Kanal live geht */
+  server: boolean;
   fromFollows: boolean;
   /** Ganze Seite statt Player und Chat nur für diesen Kanal (null/fehlt = wie in den Einstellungen) */
   fullPage?: boolean | null;
@@ -63,6 +65,9 @@ interface AppSettings {
   translateInUrl: string;
   translateInKey: string;
   translateInModel: string;
+  serverOn: boolean;
+  serverUrl: string;
+  serverPassword: string;
 }
 
 interface QuickMessage {
@@ -128,6 +133,8 @@ interface AppState {
   kick: ChannelView[];
   /** Bei Kick angemeldet (Cookie vorhanden) */
   kickAuth: boolean;
+  /** Verbindung zum Simulat-Streamer */
+  server: { state: 'off' | 'connecting' | 'connected' | 'error'; message: string | null };
   settings: AppSettings;
   auth: { loggedIn: boolean; user: string | null };
   lastCheck: number | null;
@@ -202,14 +209,14 @@ interface KanalwacheApi {
   addChannel(login: string): Promise<Result>;
   kickAdd(input: string): Promise<Result>;
   kickRemove(slug: string): Promise<void>;
-  kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'fullPage'>>): Promise<void>;
+  kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'server' | 'fullPage'>>): Promise<void>;
   kickMove(slug: string, dir: -1 | 1): Promise<void>;
   kickLogout(): Promise<void>;
   importLogin(platform: 'twitch' | 'kick', value: string): Promise<{ ok: boolean; error?: string; user?: string }>;
   diagInfo(): Promise<Record<string, string>>;
   copyText(text: string): Promise<void>;
   removeChannel(login: string): Promise<void>;
-  updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'openAsMod' | 'fullPage'>>): Promise<void>;
+  updateChannel(login: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'server' | 'openAsMod' | 'fullPage'>>): Promise<void>;
   moveChannel(login: string, dir: -1 | 1): Promise<void>;
   setOwn(login: string | null): Promise<Result>;
   updateSettings(patch: Partial<AppSettings>): Promise<void>;
