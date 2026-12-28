@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import { tr } from './i18n';
+import type { RemoteGroup } from './remoteSettings';
 
 /**
  * Verbindung zum Simulat-Streamer (areadox/simulat-streamer): Kanalwache meldet dort, wenn ein ausgewählter
  * Kanal live geht. Gleiches WebSocket-Protokoll wie Streamer.bot (Hello, Authenticate, Requests mit „id“).
- * Zum Server gehen nur Name, Titel, Spiel und Zuschauerzahl des Kanals – nie etwas vom Twitch-Login.
+ * Zum Server gehen nur Name, Titel, Spiel und Zuschauerzahl des Kanals und die Einstellungen aus
+ * remoteSettings.ts – nie etwas vom Twitch-Login.
  */
 export interface ServerSettings {
   on: boolean;
@@ -62,9 +64,15 @@ export class ServerLink {
   private lastData = 0;
   private nextId = 0;
   private info = '';
+  private settings = '';
   private queue: { at: number; msg: LiveMessage }[] = [];
 
-  constructor(private version: string, private onStatus: () => void) {}
+  constructor(
+    private version: string,
+    private onStatus: () => void,
+    /** Einstellungen vom Server übernehmen; wirft, wenn etwas nicht geht */
+    private onChange: (werte: unknown) => void,
+  ) {}
 
   configure(cfg: ServerSettings): void {
     if (cfg.on === this.cfg.on && cfg.url === this.cfg.url && cfg.password === this.cfg.password) return;
@@ -83,6 +91,14 @@ export class ServerLink {
     if (info === this.info) return;
     this.info = info;
     if (this.state === 'connected') this.register();
+  }
+
+  /** Aktueller Stand der Einstellungen, die man auf dem Server ändern kann */
+  setSettings(groups: RemoteGroup[]): void {
+    const json = JSON.stringify(groups);
+    if (json === this.settings) return;
+    this.settings = json;
+    if (this.state === 'connected') this.sendSettings();
   }
 
   reportLive(msg: LiveMessage): void {
@@ -161,8 +177,24 @@ export class ServerLink {
     };
   }
 
+  /** Ältere Server antworten mit einem Fehler, der nicht stört */
+  private sendSettings(extra: { antwort?: unknown; fehler?: string } = {}): void {
+    this.send({ request: 'ToolEinstellungen', id: 'einstellungen', aenderbar: true, gruppen: JSON.parse(this.settings || '[]'), ...extra });
+  }
+
+  private change(data: any): void {
+    let fehler: string | undefined;
+    try {
+      this.onChange(data?.werte);
+    } catch (err) {
+      fehler = tr`Ungültige Einstellung: ${err instanceof Error ? err.message : err}`;
+    }
+    this.sendSettings({ antwort: data?.nr, fehler });
+  }
+
   private handle(v: any): void {
-    if (v.request === 'Hello') {
+    if (this.state === 'connected' && v.event?.source === 'Tools' && v.event.type === 'EinstellungenAendern') this.change(v.data);
+    else if (v.request === 'Hello') {
       const a = v.authentication;
       if (!a) this.ready();
       else if (!this.cfg.password) this.fail(tr('Der Server verlangt das WebSocket-Passwort.'));
@@ -182,6 +214,7 @@ export class ServerLink {
     this.retry = 0;
     this.set('connected', null);
     this.register();
+    this.sendSettings();
     this.flush();
   }
 

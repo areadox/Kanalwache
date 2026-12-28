@@ -275,7 +275,8 @@ Betreibst du einen [Simulat-Streamer](https://github.com/areadox/simulat-streame
 2. In der Kanalliste beim Kanal das **Funk-Symbol** anklicken, oder in den Einstellungen **Alle** bzw. **Keine** wählen. Von selbst wird kein Kanal gemeldet.
 3. Im Server eine Action mit dem Trigger *Kanalwache: Lieblingskanal ist live* anlegen.
 
-- Gemeldet werden nur Name, Titel, Spiel und Zuschauerzahl des Kanals. Dein Twitch-Login bleibt in Kanalwache.
+- Die Einstellungen von Kanalwache (Kanäle, Ton, Schnellnachrichten, Übersetzer, Erkennungswörter …) kannst du auch im Server ändern, unter *Dienste → Kanalwache* (ab 0.0.49).
+- Zum Server gehen Name, Titel, Spiel und Zuschauerzahl der gemeldeten Kanäle und diese Einstellungen samt deiner Kanalliste. Dein Twitch-Login und alle Schlüssel bleiben in Kanalwache.
 - Kanäle, die beim Start von Kanalwache schon live sind, werden nicht gemeldet.
 - Ist der Server kurz weg, reicht Kanalwache Meldungen bis zu 5 Minuten nach.
 
@@ -395,7 +396,8 @@ Aufbau:
 | `src/raid.ts` | Raid-Ansagen im Chat erkennen |
 | `src/rules.ts` | Erkennungswörter: Standardlisten, Prüfung, Umwandlung in Suchmuster |
 | `src/updater.ts` | Update-Funktion (Installer: electron-updater, portabel: Prüfen + Download-Link) |
-| `src/server.ts` | Verbindung zum Simulat-Streamer (Live-Gänge melden) |
+| `src/server.ts` | Verbindung zum Simulat-Streamer (Live-Gänge melden, Einstellungen ändern) |
+| `src/remoteSettings.ts` | Einstellungen, die der Server zeigen und ändern darf |
 | `src/recorder.ts` | Aufnahmen stückweise auf die Platte schreiben |
 | `src/notifications.ts` | Twitch-Benachrichtigungen (Glocke) abrufen |
 | `src/store.ts` | Einstellungen und Kanalliste (JSON) |
