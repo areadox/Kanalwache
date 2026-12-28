@@ -267,6 +267,18 @@ In Kanälen, in denen du **Moderator** bist, gibt es rechts in der zweiten Leist
 - Aufgenommen wird, was im Player zu sehen ist – also auch eingeblendete Player-Bedienelemente, wenn die Maus gerade darüber ist.
 - Die Inhalte gehören dem Streamer: Aufnahmen nur mit seinem Einverständnis nutzen oder veröffentlichen.
 
+## Simulat-Streamer
+
+Betreibst du einen [Simulat-Streamer](https://github.com/areadox/simulat-streamer), kann Kanalwache ihm melden, wenn ein ausgewählter Kanal live geht (Twitch und Kick). Dort löst das eine Action aus, z. B. eine Nachricht im Chat oder in Discord. Ohne Server ändert sich an Kanalwache nichts.
+
+1. **Einstellungen → Simulat-Streamer**: Adresse (`ws://<server>:8080/u/<name>`) und WebSocket-Passwort eintragen, dann einschalten. Beides steht im Server unter *Dienste → Kanalwache → Verbinden*.
+2. In der Kanalliste beim Kanal das **Funk-Symbol** anklicken, oder in den Einstellungen **Alle** bzw. **Keine** wählen. Von selbst wird kein Kanal gemeldet.
+3. Im Server eine Action mit dem Trigger *Kanalwache: Lieblingskanal ist live* anlegen.
+
+- Gemeldet werden nur Name, Titel, Spiel und Zuschauerzahl des Kanals. Dein Twitch-Login bleibt in Kanalwache.
+- Kanäle, die beim Start von Kanalwache schon live sind, werden nicht gemeldet.
+- Ist der Server kurz weg, reicht Kanalwache Meldungen bis zu 5 Minuten nach.
+
 ## Gefolgte Kanäle
 
 Nach der Anmeldung holt **Gefolgte Kanäle übernehmen …** (unter der Kanalliste, im Willkommensbildschirm oder in den Einstellungen) die Liste aller Kanäle, denen du auf Twitch folgst.
@@ -325,7 +337,7 @@ Die Update-Funktion gibt es ab Version 0.0.8 – ältere Versionen müssen einma
 
 ## Einstellungen
 
-Das Zahnrad unten links öffnet die Einstellungen: links die Bereiche (Streams & Ton, Chat & Schnellleiste, Giveaways & Raids, Kanalpunkte & Drops, Benachrichtigungen & Anzeige, Konto & Kanäle, Aufnahmen, Programm & Updates), rechts die Einstellungen als Schalter mit kurzer Erklärung. Klick auf einen Bereich springt dorthin; das Suchfeld oben filtert nach Stichwort (z. B. „Drops“, „Tray“, „stumm“).
+Das Zahnrad unten links öffnet die Einstellungen: links die Bereiche (Streams & Ton, Chat & Schnellleiste, Giveaways & Raids, Kanalpunkte & Drops, Benachrichtigungen & Anzeige, Konto & Kanäle, Simulat-Streamer, Aufnahmen, Programm & Updates), rechts die Einstellungen als Schalter mit kurzer Erklärung. Klick auf einen Bereich springt dorthin; das Suchfeld oben filtert nach Stichwort (z. B. „Drops“, „Tray“, „stumm“).
 
 **Mit Windows starten:** Kanalwache öffnet beim Windows-Start ganz normal sein Fenster. Nur wenn zusätzlich „Versteckt im Infobereich starten“ an ist, startet es unsichtbar im Infobereich.
 
@@ -383,6 +395,7 @@ Aufbau:
 | `src/raid.ts` | Raid-Ansagen im Chat erkennen |
 | `src/rules.ts` | Erkennungswörter: Standardlisten, Prüfung, Umwandlung in Suchmuster |
 | `src/updater.ts` | Update-Funktion (Installer: electron-updater, portabel: Prüfen + Download-Link) |
+| `src/server.ts` | Verbindung zum Simulat-Streamer (Live-Gänge melden) |
 | `src/recorder.ts` | Aufnahmen stückweise auf die Platte schreiben |
 | `src/notifications.ts` | Twitch-Benachrichtigungen (Glocke) abrufen |
 | `src/store.ts` | Einstellungen und Kanalliste (JSON) |

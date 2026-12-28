@@ -267,6 +267,18 @@ In channels where you are a **moderator**, there is a **● Record** button on t
 - What is recorded is what can be seen in the player – including displayed player controls if the mouse is over it.
 - The content belongs to the streamer: use or publish recordings only with their consent.
 
+## Simulat-Streamer
+
+If you run a [Simulat-Streamer](https://github.com/areadox/simulat-streamer), Kanalwache can tell it when a selected channel goes live (Twitch and Kick). There it triggers an action, e.g. a message in chat or on Discord. Without a server, nothing changes in Kanalwache.
+
+1. **Settings → Simulat-Streamer**: enter the address (`ws://<server>:8080/u/<name>`) and the WebSocket password, then switch it on. You find both on the server under *Services → Kanalwache → Connect*.
+2. Click the **broadcast icon** of the channel in the channel list, or choose **All** or **None** in the settings. No channel is reported unless you select it.
+3. On the server, create an action with the trigger *Kanalwache: favourite channel is live*.
+
+- Only the channel's name, title, game and viewer count are sent. Your Twitch login stays in Kanalwache.
+- Channels that are already live when Kanalwache starts are not reported.
+- If the server is briefly unavailable, Kanalwache delivers reports up to 5 minutes later.
+
 ## Followed channels
 
 After signing in, **Import followed channels …** (below the channel list, on the welcome screen or in the settings) fetches the list of all channels you follow on Twitch.
@@ -325,7 +337,7 @@ The update function has been available since version 0.0.8 – older versions ha
 
 ## Settings
 
-The cogwheel at the bottom left opens the settings: the sections on the left (Streams & sound, Chat & quick bar, Translator, Giveaways & Raids, Channel points & drops, Notifications & display, Account & channels, Recordings, Program & updates), the settings on the right as switches with a short explanation. Clicking a section jumps to it; the search field at the top filters by keyword (e.g. "Drops", "Tray", "stumm").
+The cogwheel at the bottom left opens the settings: the sections on the left (Streams & sound, Chat & quick bar, Translator, Giveaways & Raids, Channel points & drops, Notifications & display, Account & channels, Simulat-Streamer, Recordings, Program & updates), the settings on the right as switches with a short explanation. Clicking a section jumps to it; the search field at the top filters by keyword (e.g. "Drops", "Tray", "stumm").
 
 **Starting with Windows:** Kanalwache opens its window quite normally when Windows starts. Only if "Start hidden in the notification area" is also on does it start invisibly in the notification area.
 
@@ -383,6 +395,7 @@ Structure:
 | `src/raid.ts` | Detect raid announcements in chat |
 | `src/rules.ts` | Detection words: default lists, validation, conversion to search patterns |
 | `src/updater.ts` | Update function (installer: electron-updater, portable: check + download link) |
+| `src/server.ts` | Connection to Simulat-Streamer (reports channels going live) |
 | `src/recorder.ts` | Write recordings to disk piece by piece |
 | `src/notifications.ts` | Fetch Twitch notifications (bell) |
 | `src/store.ts` | Settings and channel list (JSON) |

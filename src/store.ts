@@ -12,6 +12,8 @@ export interface ChannelConfig {
   notify: boolean;
   /** Wenn du hier Mod bist: beim automatischen Öffnen gleich die Mod-Ansicht zeigen */
   openAsMod: boolean;
+  /** Dem Simulat-Streamer melden, wenn der Kanal live geht */
+  server: boolean;
   /** Über den Follow-Abgleich hinzugekommen – wird beim Entfolgen wieder entfernt */
   fromFollows: boolean;
   /** Ganze Twitch-/Kick-Seite statt Player und Chat – nur für diesen Kanal (null = wie in den Einstellungen) */
@@ -81,6 +83,10 @@ export interface Settings {
   translateInUrl: string;
   translateInKey: string;
   translateInModel: string;
+  /** Verbindung zum Simulat-Streamer: Live-Gänge ausgewählter Kanäle melden */
+  serverOn: boolean;
+  serverUrl: string;
+  serverPassword: string;
 }
 
 export interface QuickMessage {
@@ -171,6 +177,9 @@ export const DEFAULT_SETTINGS: Settings = {
   translateInUrl: '',
   translateInKey: '',
   translateInModel: '',
+  serverOn: false,
+  serverUrl: '',
+  serverPassword: '',
 };
 
 const LOGIN_RE = /^[a-z0-9_]{2,25}$/;
@@ -184,7 +193,7 @@ export function normalizeLogin(input: string): string | null {
   return LOGIN_RE.test(s) ? s : null;
 }
 
-function sanitizeChannel(raw: unknown, defaults: Omit<ChannelConfig, 'login'>): ChannelConfig | null {
+function sanitizeChannel(raw: unknown, defaults: Omit<ChannelConfig, 'login' | 'server'>): ChannelConfig | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const login = typeof r.login === 'string' ? normalizeLogin(r.login) : null;
@@ -194,6 +203,7 @@ function sanitizeChannel(raw: unknown, defaults: Omit<ChannelConfig, 'login'>): 
     autoOpen: typeof r.autoOpen === 'boolean' ? r.autoOpen : defaults.autoOpen,
     notify: typeof r.notify === 'boolean' ? r.notify : defaults.notify,
     openAsMod: typeof r.openAsMod === 'boolean' ? r.openAsMod : defaults.openAsMod,
+    server: r.server === true,
     fromFollows: typeof r.fromFollows === 'boolean' ? r.fromFollows : defaults.fromFollows,
     fullPage: typeof r.fullPage === 'boolean' ? r.fullPage : null,
   };
@@ -233,6 +243,7 @@ export class Store {
           autoOpen: typeof r.autoOpen === 'boolean' ? r.autoOpen : false,
           notify: typeof r.notify === 'boolean' ? r.notify : true,
           openAsMod: false,
+          server: r.server === true,
           fromFollows: false,
           fullPage: typeof r.fullPage === 'boolean' ? r.fullPage : null,
         });

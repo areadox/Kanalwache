@@ -101,6 +101,8 @@ input, select { font: inherit; color: inherit; }
 .channel-flags .flag { display: inline-flex; opacity: .8; }
 .channel-flags .flag .ico { width: 13px; height: 13px; }
 .channel-flags .flag.mod { color: var(--mod); }
+/* Mit Funk-Symbol wird die Reihe länger: links beginnen, notfalls umbrechen */
+.channel-actions:has(.srv) { flex-wrap: wrap; padding-left: 4px; }
 .channel:hover .channel-flags { display: none; }
 #sidebar { container-type: inline-size; container-name: sidebar; }
 .channel-list { overflow-x: hidden; }
@@ -1190,3 +1192,5 @@ body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; 
 .beta-badge { flex: none; padding: 2px 7px; border-radius: 5px; background: #ffb020; color: #1a1200; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
 /* letzter Abschnitt soll beim Anspringen ganz nach oben scrollen können */
 #st-help { min-height: calc(100% - 24px); }
+.st-desc.srv-connected { color: var(--ok); }
+.st-desc.srv-error { color: var(--live); }

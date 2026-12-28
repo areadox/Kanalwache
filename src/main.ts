@@ -14,6 +14,7 @@ import { fetchRelation, setFollow } from './relation';
 import { fetchLanguages, fetchStreaks } from './streaks';
 import { translateText, TranslateService } from './translate';
 import { TwitchChat } from './chat';
+import { ServerLink } from './server';
 import { analyzeAnnouncement, ENTRY_RE, Giveaway, GiveawayDetector } from './giveaway';
 import { compileRules, CompiledRules, DEFAULT_RULES, sanitizeRules } from './rules';
 
@@ -92,7 +93,7 @@ function addFollowed(logins: string[]): number {
   let added = 0;
   for (const login of logins) {
     if (have.has(login)) continue;
-    store.config.favorites.push({ login, autoOpen: s.followAutoOpen, notify: s.followNotify, openAsMod: false, fromFollows: true });
+    store.config.favorites.push({ login, autoOpen: s.followAutoOpen, notify: s.followNotify, openAsMod: false, server: false, fromFollows: true });
     have.add(login);
     added++;
   }
@@ -512,6 +513,18 @@ const updater = new Updater(() => {
   updateTrayMenu();
 });
 
+// ---------- Simulat-Streamer ----------
+
+const serverLink = new ServerLink(app.getVersion(), () => pushState());
+
+/** Einstellungen und Zahl der gemeldeten Kanäle übernehmen */
+function syncServer(): void {
+  const s = store.config.settings;
+  const count = [...store.config.favorites, ...store.config.kick].filter((c) => c.server).length;
+  serverLink.setInfo(count === 1 ? tr('meldet 1 Kanal') : tr`meldet ${count} Kanäle`);
+  serverLink.configure({ on: s.serverOn, url: s.serverUrl, password: s.serverPassword });
+}
+
 // ---------- Aufnahmen ----------
 
 const recordings = new RecordingFiles((id, message) => win?.webContents.send('rec-error', id, message));
@@ -705,6 +718,7 @@ async function init(): Promise<void> {
   createTray();
   applyAutostart();
   registerIpc();
+  syncServer();
   await refreshAuth();
   await refreshKickAuth();
   schedulePoll(0);
@@ -1074,6 +1088,7 @@ async function pollKick(slugs: string[]): Promise<void> {
 function onKickWentLive(slug: string, s: KickStatus, atStartup: boolean): void {
   const cfg = store.kickChannel(slug);
   if (!cfg) return;
+  if (cfg.server && !atStartup) serverLink.reportLive({ platform: 'kick', login: slug, displayName: s.displayName, title: s.title, game: s.game, viewers: s.viewers });
   if (cfg.notify && !atStartup && Notification.isSupported()) {
     const n = new Notification({
       title: tr`${s.displayName} ist live auf Kick`,
@@ -1096,6 +1111,7 @@ function openKick(slug: string, auto: boolean): void {
 function onWentLive(s: ChannelStatus, atStartup: boolean): void {
   const cfg = store.channel(s.login);
   if (!cfg) return;
+  if (cfg.server && !atStartup) serverLink.reportLive({ platform: 'twitch', login: s.login, displayName: s.displayName, title: s.title, game: s.game, viewers: s.viewers });
   if (cfg.notify && !atStartup && Notification.isSupported()) {
     const n = new Notification({
       title: tr`${s.displayName} ist live`,
@@ -1123,7 +1139,7 @@ function openChannel(login: string, auto: boolean): void {
 
 // ---------- Zustand für die Oberfläche ----------
 
-function view(cfg: { login: string; autoOpen: boolean; notify: boolean; openAsMod: boolean; fromFollows: boolean; fullPage?: boolean | null }) {
+function view(cfg: { login: string; autoOpen: boolean; notify: boolean; openAsMod: boolean; server: boolean; fromFollows: boolean; fullPage?: boolean | null }) {
   return { ...cfg, status: statuses.get(cfg.login) ?? null };
 }
 
@@ -1134,6 +1150,7 @@ function buildState() {
     favorites: c.favorites.map(view),
     kick: c.kick.map((k) => ({ ...k, status: kickStatuses.get(k.login) ?? null })),
     kickAuth,
+    server: { state: serverLink.state, message: serverLink.message },
     settings: c.settings,
     auth,
     lastCheck,
@@ -1172,6 +1189,7 @@ function pushState(): void {
 
 function saveAndPush(repoll: boolean): void {
   store.save();
+  syncServer();
   pushState();
   updateTrayMenu();
   if (repoll) schedulePoll(300);
@@ -1184,7 +1202,7 @@ async function addKick(input: unknown): Promise<{ ok: boolean; error?: string }>
   const r = await kick.resolve(typed);
   if (r.exists === false) return { ok: false, error: tr('Diesen Kanal gibt es bei Kick nicht.') };
   if (store.kickChannel(r.slug)) return { ok: false, error: tr('Der Kanal ist schon in der Liste.') };
-  store.config.kick.push({ login: r.slug, autoOpen: true, notify: true, openAsMod: false, fromFollows: false });
+  store.config.kick.push({ login: r.slug, autoOpen: true, notify: true, openAsMod: false, server: false, fromFollows: false });
   saveAndPush(true);
   return { ok: true };
 }
@@ -1283,7 +1301,7 @@ function registerIpc(): void {
     if (!login) return { ok: false, error: tr('Das sieht nicht nach einem Twitch-Kanalnamen aus.') };
     if (store.config.own?.login === login) return { ok: false, error: tr('Das ist schon dein eigener Kanal.') };
     if (store.config.favorites.some((f) => f.login === login)) return { ok: false, error: tr('Der Kanal ist schon in der Liste.') };
-    store.config.favorites.push({ login, autoOpen: true, notify: true, openAsMod: false, fromFollows: false });
+    store.config.favorites.push({ login, autoOpen: true, notify: true, openAsMod: false, server: false, fromFollows: false });
     store.config.ignoredFollows = store.config.ignoredFollows.filter((l) => l !== login);
     saveAndPush(true);
     return { ok: true };
@@ -1303,6 +1321,7 @@ function registerIpc(): void {
     const p = patch as Record<string, unknown>;
     if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
     if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+    if (typeof p.server === 'boolean') cfg.server = p.server;
     if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
     saveAndPush(false);
     if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
@@ -1389,6 +1408,7 @@ function registerIpc(): void {
     const p = patch as Record<string, unknown>;
     if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
     if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+    if (typeof p.server === 'boolean') cfg.server = p.server;
     if (typeof p.openAsMod === 'boolean') cfg.openAsMod = p.openAsMod;
     if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
     saveAndPush(false);
@@ -1421,7 +1441,7 @@ function registerIpc(): void {
     const login = typeof input === 'string' ? normalizeLogin(input) : null;
     if (!login) return { ok: false, error: tr('Das sieht nicht nach einem Twitch-Kanalnamen aus.') };
     store.config.favorites = store.config.favorites.filter((f) => f.login !== login);
-    store.config.own = { login, autoOpen: false, notify: false, openAsMod: false, fromFollows: false };
+    store.config.own = { login, autoOpen: false, notify: false, openAsMod: false, server: false, fromFollows: false };
     saveAndPush(true);
     return { ok: true };
   });
@@ -1439,7 +1459,7 @@ function registerIpc(): void {
     if (!patch || typeof patch !== 'object') return;
     const p = patch as Partial<Settings>;
     const s = store.config.settings;
-    for (const key of ['closeToTray', 'startInTray', 'autostart', 'muteAutoOpened', 'bgLowQuality', 'closeTabWhenOffline', 'giveawayHelper', 'giveawayNotify', 'autoClaimPoints', 'syncFollows', 'followNotify', 'followAutoOpen', 'fullPage', 'singleAudio', 'showFavBar', 'raidPrompt', 'autoUpdate', 'twitchNotifs', 'twitchNotifPopup', 'dropsCheck', 'autoClaimDrops', 'dropsNotify', 'showStreaks', 'translateChat', 'translateIncoming'] as const) {
+    for (const key of ['closeToTray', 'startInTray', 'autostart', 'muteAutoOpened', 'bgLowQuality', 'closeTabWhenOffline', 'giveawayHelper', 'giveawayNotify', 'autoClaimPoints', 'syncFollows', 'followNotify', 'followAutoOpen', 'fullPage', 'singleAudio', 'showFavBar', 'raidPrompt', 'autoUpdate', 'twitchNotifs', 'twitchNotifPopup', 'dropsCheck', 'autoClaimDrops', 'dropsNotify', 'showStreaks', 'translateChat', 'translateIncoming', 'serverOn'] as const) {
       if (typeof p[key] === 'boolean') s[key] = p[key] as boolean;
     }
     if (p.language === 'auto' || p.language === 'de' || p.language === 'en') s.language = p.language;
@@ -1454,6 +1474,8 @@ function registerIpc(): void {
     if (typeof p.translateInUrl === 'string') s.translateInUrl = p.translateInUrl.trim().slice(0, 300);
     if (typeof p.translateInKey === 'string') s.translateInKey = p.translateInKey.trim().slice(0, 300);
     if (typeof p.translateInModel === 'string') s.translateInModel = p.translateInModel.trim().slice(0, 120);
+    if (typeof p.serverUrl === 'string') s.serverUrl = p.serverUrl.trim().slice(0, 300);
+    if (typeof p.serverPassword === 'string') s.serverPassword = p.serverPassword.trim().slice(0, 300);
     if (typeof p.translateTo === 'string' && /^(auto|[a-z]{2})$/.test(p.translateTo)) s.translateTo = p.translateTo;
     applyAutostart();
     if (p.syncFollows === true) void syncFollows();
