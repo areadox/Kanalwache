@@ -275,7 +275,8 @@ If you run a [Simulat-Streamer](https://github.com/areadox/simulat-streamer), Ka
 2. Click the **broadcast icon** of the channel in the channel list, or choose **All** or **None** in the settings. No channel is reported unless you select it.
 3. On the server, create an action with the trigger *Kanalwache: favourite channel is live*.
 
-- Only the channel's name, title, game and viewer count are sent. Your Twitch login stays in Kanalwache.
+- You can also change Kanalwache's settings (channels, sound, quick messages, translator, detection words …) on the server, under *Services → Kanalwache* (0.0.49 and later).
+- The server receives name, title, game and viewer count of the reported channels, plus these settings including your channel list. Your Twitch login and all keys stay in Kanalwache.
 - Channels that are already live when Kanalwache starts are not reported.
 - If the server is briefly unavailable, Kanalwache delivers reports up to 5 minutes later.
 
@@ -395,7 +396,8 @@ Structure:
 | `src/raid.ts` | Detect raid announcements in chat |
 | `src/rules.ts` | Detection words: default lists, validation, conversion to search patterns |
 | `src/updater.ts` | Update function (installer: electron-updater, portable: check + download link) |
-| `src/server.ts` | Connection to Simulat-Streamer (reports channels going live) |
+| `src/server.ts` | Connection to Simulat-Streamer (reports channels going live, changes settings) |
+| `src/remoteSettings.ts` | Settings the server may show and change |
 | `src/recorder.ts` | Write recordings to disk piece by piece |
 | `src/notifications.ts` | Fetch Twitch notifications (bell) |
 | `src/store.ts` | Settings and channel list (JSON) |

@@ -28,6 +28,7 @@ export function tr(text: string | TemplateStringsArray, ...values: unknown[]): s
 }
 
 const EN: Record<string, string> = {
+  'Ungültige Einstellung: {0}': 'Invalid setting: {0}',
   '{0} ist live auf Kick': '{0} is live on Kick',
   'Bitte nur den Wert des Cookies einfügen.': 'Please paste only the value of the cookie.',
   'Twitch nimmt diesen Wert nicht an – richtigen Cookie (auth-token) kopiert?': 'Twitch does not accept this value – did you copy the right cookie (auth-token)?',

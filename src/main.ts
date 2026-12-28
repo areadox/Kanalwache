@@ -14,6 +14,7 @@ import { fetchRelation, setFollow } from './relation';
 import { fetchLanguages, fetchStreaks } from './streaks';
 import { translateText, TranslateService } from './translate';
 import { TwitchChat } from './chat';
+import { readRemoteChanges, remoteGroups } from './remoteSettings';
 import { ServerLink } from './server';
 import { analyzeAnnouncement, ENTRY_RE, Giveaway, GiveawayDetector } from './giveaway';
 import { compileRules, CompiledRules, DEFAULT_RULES, sanitizeRules } from './rules';
@@ -515,13 +516,14 @@ const updater = new Updater(() => {
 
 // ---------- Simulat-Streamer ----------
 
-const serverLink = new ServerLink(app.getVersion(), () => pushState());
+const serverLink = new ServerLink(app.getVersion(), () => pushState(), applyRemoteSettings);
 
 /** Einstellungen und Zahl der gemeldeten Kanäle übernehmen */
 function syncServer(): void {
   const s = store.config.settings;
   const count = [...store.config.favorites, ...store.config.kick].filter((c) => c.server).length;
   serverLink.setInfo(count === 1 ? tr('meldet 1 Kanal') : tr`meldet ${count} Kanäle`);
+  serverLink.setSettings(remoteGroups(store.config));
   serverLink.configure({ on: s.serverOn, url: s.serverUrl, password: s.serverPassword });
 }
 
@@ -1195,6 +1197,76 @@ function saveAndPush(repoll: boolean): void {
   if (repoll) schedulePoll(300);
 }
 
+function updateSettings(patch: unknown): void {
+  if (!patch || typeof patch !== 'object') return;
+  const p = patch as Partial<Settings>;
+  const s = store.config.settings;
+  for (const key of ['closeToTray', 'startInTray', 'autostart', 'muteAutoOpened', 'bgLowQuality', 'closeTabWhenOffline', 'giveawayHelper', 'giveawayNotify', 'autoClaimPoints', 'syncFollows', 'followNotify', 'followAutoOpen', 'fullPage', 'singleAudio', 'showFavBar', 'raidPrompt', 'autoUpdate', 'twitchNotifs', 'twitchNotifPopup', 'dropsCheck', 'autoClaimDrops', 'dropsNotify', 'showStreaks', 'translateChat', 'translateIncoming', 'serverOn'] as const) {
+    if (typeof p[key] === 'boolean') s[key] = p[key] as boolean;
+  }
+  if (p.language === 'auto' || p.language === 'de' || p.language === 'en') s.language = p.language;
+  if (typeof p.pollSeconds === 'number') s.pollSeconds = clampPoll(p.pollSeconds);
+  if (p.recordQuality === 'high' || p.recordQuality === 'medium' || p.recordQuality === 'low') s.recordQuality = p.recordQuality;
+  if (typeof p.deeplKey === 'string') s.deeplKey = p.deeplKey.trim().slice(0, 100);
+  if (typeof p.translateService === 'string' && /^(mymemory|deepl|libre|ollama|lmstudio|openai|anthropic)$/.test(p.translateService)) s.translateService = p.translateService;
+  if (typeof p.translateUrl === 'string') s.translateUrl = p.translateUrl.trim().slice(0, 300);
+  if (typeof p.translateKey === 'string') s.translateKey = p.translateKey.trim().slice(0, 300);
+  if (typeof p.translateModel === 'string') s.translateModel = p.translateModel.trim().slice(0, 120);
+  if (typeof p.translateInService === 'string' && /^(same|mymemory|deepl|libre|ollama|lmstudio|openai|anthropic)$/.test(p.translateInService)) s.translateInService = p.translateInService;
+  if (typeof p.translateInUrl === 'string') s.translateInUrl = p.translateInUrl.trim().slice(0, 300);
+  if (typeof p.translateInKey === 'string') s.translateInKey = p.translateInKey.trim().slice(0, 300);
+  if (typeof p.translateInModel === 'string') s.translateInModel = p.translateInModel.trim().slice(0, 120);
+  if (typeof p.serverUrl === 'string') s.serverUrl = p.serverUrl.trim().slice(0, 300);
+  if (typeof p.serverPassword === 'string') s.serverPassword = p.serverPassword.trim().slice(0, 300);
+  if (typeof p.translateTo === 'string' && /^(auto|[a-z]{2})$/.test(p.translateTo)) s.translateTo = p.translateTo;
+  applyAutostart();
+  if (p.syncFollows === true) void syncFollows();
+  if (typeof p.autoUpdate === 'boolean') updater.setAuto(p.autoUpdate);
+  if (typeof p.twitchNotifs === 'boolean') void refreshNotifs();
+  if (typeof p.showStreaks === 'boolean') void refreshStreaks();
+  syncChat();
+  saveAndPush(typeof p.pollSeconds === 'number');
+}
+
+function updateChannel(login: unknown, patch: unknown): void {
+  const cfg = typeof login === 'string' ? store.channel(login) : undefined;
+  if (!cfg || !patch || typeof patch !== 'object') return;
+  const p = patch as Record<string, unknown>;
+  if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
+  if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+  if (typeof p.server === 'boolean') cfg.server = p.server;
+  if (typeof p.openAsMod === 'boolean') cfg.openAsMod = p.openAsMod;
+  if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
+  saveAndPush(false);
+  // Neu auf „automatisch zuschauen“ gestellt und der Kanal ist gerade live: sofort öffnen.
+  if (p.autoOpen === true && statuses.get(cfg.login)?.live) openChannel(cfg.login, true);
+}
+
+function updateKick(slug: unknown, patch: unknown): void {
+  const cfg = typeof slug === 'string' ? store.kickChannel(slug) : undefined;
+  if (!cfg || !patch || typeof patch !== 'object') return;
+  const p = patch as Record<string, unknown>;
+  if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
+  if (typeof p.notify === 'boolean') cfg.notify = p.notify;
+  if (typeof p.server === 'boolean') cfg.server = p.server;
+  if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
+  saveAndPush(false);
+  if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
+}
+
+/** Änderungen aus dem Simulat-Streamer (Dienste → Kanalwache) übernehmen, wie aus dem Einstellungsfenster */
+function applyRemoteSettings(werte: unknown): void {
+  const c = readRemoteChanges(store.config, werte);
+  if (c.rules) {
+    store.config.giveawayRules = c.rules;
+    compiledRules = null;
+  }
+  if (c.quickMessages) store.config.quickMessages = c.quickMessages;
+  for (const { kick: isKick, login, patch } of c.channels) (isKick ? updateKick : updateChannel)(login, patch);
+  if (Object.keys(c.settings).length) updateSettings(c.settings);
+  else saveAndPush(false);
+}
+
 async function addKick(input: unknown): Promise<{ ok: boolean; error?: string }> {
   const typed = typeof input === 'string' ? normalizeKickSlug(input) : null;
   if (!typed) return { ok: false, error: tr('Das sieht nicht nach einem Kick-Kanalnamen aus.') };
@@ -1315,17 +1387,7 @@ function registerIpc(): void {
     saveAndPush(false);
   });
 
-  ipcMain.handle('kick-update', (_e, slug: unknown, patch: unknown) => {
-    const cfg = typeof slug === 'string' ? store.kickChannel(slug) : undefined;
-    if (!cfg || !patch || typeof patch !== 'object') return;
-    const p = patch as Record<string, unknown>;
-    if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
-    if (typeof p.notify === 'boolean') cfg.notify = p.notify;
-    if (typeof p.server === 'boolean') cfg.server = p.server;
-    if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
-    saveAndPush(false);
-    if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
-  });
+  ipcMain.handle('kick-update', (_e, slug: unknown, patch: unknown) => updateKick(slug, patch));
 
   ipcMain.handle('kick-move', (_e, slug: unknown, dir: unknown) => {
     const list = store.config.kick;
@@ -1402,19 +1464,7 @@ function registerIpc(): void {
     saveAndPush(false);
   });
 
-  ipcMain.handle('update-channel', (_e, login: unknown, patch: unknown) => {
-    const cfg = typeof login === 'string' ? store.channel(login) : undefined;
-    if (!cfg || !patch || typeof patch !== 'object') return;
-    const p = patch as Record<string, unknown>;
-    if (typeof p.autoOpen === 'boolean') cfg.autoOpen = p.autoOpen;
-    if (typeof p.notify === 'boolean') cfg.notify = p.notify;
-    if (typeof p.server === 'boolean') cfg.server = p.server;
-    if (typeof p.openAsMod === 'boolean') cfg.openAsMod = p.openAsMod;
-    if (typeof p.fullPage === 'boolean' || p.fullPage === null) cfg.fullPage = p.fullPage;
-    saveAndPush(false);
-    // Neu auf „automatisch zuschauen“ gestellt und der Kanal ist gerade live: sofort öffnen.
-    if (p.autoOpen === true && statuses.get(cfg.login)?.live) openChannel(cfg.login, true);
-  });
+  ipcMain.handle('update-channel', (_e, login: unknown, patch: unknown) => updateChannel(login, patch));
 
   ipcMain.handle('set-starred', (_e, list: unknown) => {
     if (!Array.isArray(list)) return;
@@ -1455,36 +1505,7 @@ function registerIpc(): void {
     return true;
   });
 
-  ipcMain.handle('update-settings', (_e, patch: unknown) => {
-    if (!patch || typeof patch !== 'object') return;
-    const p = patch as Partial<Settings>;
-    const s = store.config.settings;
-    for (const key of ['closeToTray', 'startInTray', 'autostart', 'muteAutoOpened', 'bgLowQuality', 'closeTabWhenOffline', 'giveawayHelper', 'giveawayNotify', 'autoClaimPoints', 'syncFollows', 'followNotify', 'followAutoOpen', 'fullPage', 'singleAudio', 'showFavBar', 'raidPrompt', 'autoUpdate', 'twitchNotifs', 'twitchNotifPopup', 'dropsCheck', 'autoClaimDrops', 'dropsNotify', 'showStreaks', 'translateChat', 'translateIncoming', 'serverOn'] as const) {
-      if (typeof p[key] === 'boolean') s[key] = p[key] as boolean;
-    }
-    if (p.language === 'auto' || p.language === 'de' || p.language === 'en') s.language = p.language;
-    if (typeof p.pollSeconds === 'number') s.pollSeconds = clampPoll(p.pollSeconds);
-    if (p.recordQuality === 'high' || p.recordQuality === 'medium' || p.recordQuality === 'low') s.recordQuality = p.recordQuality;
-    if (typeof p.deeplKey === 'string') s.deeplKey = p.deeplKey.trim().slice(0, 100);
-    if (typeof p.translateService === 'string' && /^(mymemory|deepl|libre|ollama|lmstudio|openai|anthropic)$/.test(p.translateService)) s.translateService = p.translateService;
-    if (typeof p.translateUrl === 'string') s.translateUrl = p.translateUrl.trim().slice(0, 300);
-    if (typeof p.translateKey === 'string') s.translateKey = p.translateKey.trim().slice(0, 300);
-    if (typeof p.translateModel === 'string') s.translateModel = p.translateModel.trim().slice(0, 120);
-    if (typeof p.translateInService === 'string' && /^(same|mymemory|deepl|libre|ollama|lmstudio|openai|anthropic)$/.test(p.translateInService)) s.translateInService = p.translateInService;
-    if (typeof p.translateInUrl === 'string') s.translateInUrl = p.translateInUrl.trim().slice(0, 300);
-    if (typeof p.translateInKey === 'string') s.translateInKey = p.translateInKey.trim().slice(0, 300);
-    if (typeof p.translateInModel === 'string') s.translateInModel = p.translateInModel.trim().slice(0, 120);
-    if (typeof p.serverUrl === 'string') s.serverUrl = p.serverUrl.trim().slice(0, 300);
-    if (typeof p.serverPassword === 'string') s.serverPassword = p.serverPassword.trim().slice(0, 300);
-    if (typeof p.translateTo === 'string' && /^(auto|[a-z]{2})$/.test(p.translateTo)) s.translateTo = p.translateTo;
-    applyAutostart();
-    if (p.syncFollows === true) void syncFollows();
-    if (typeof p.autoUpdate === 'boolean') updater.setAuto(p.autoUpdate);
-    if (typeof p.twitchNotifs === 'boolean') void refreshNotifs();
-    if (typeof p.showStreaks === 'boolean') void refreshStreaks();
-    syncChat();
-    saveAndPush(typeof p.pollSeconds === 'number');
-  });
+  ipcMain.handle('update-settings', (_e, patch: unknown) => updateSettings(patch));
 
   ipcMain.handle('giveaway-join', (_e, id: unknown, entry: unknown) => {
     if (typeof id !== 'string' || typeof entry !== 'string') return { ok: false, error: tr('Ungültige Anfrage.') };
