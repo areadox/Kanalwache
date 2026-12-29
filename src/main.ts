@@ -6,7 +6,7 @@ import { Updater } from './updater';
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { clampPoll, normalizeLogin, sanitizeQuickMessages, Settings, Store } from './store';
+import { clampPoll, normalizeLogin, sanitizeChannelQuick, sanitizeQuickMessages, Settings, Store } from './store';
 import { isKickInput, KickClient, KickStatus, normalizeKickSlug } from './kick';
 import { ChannelStatus, fetchFollows, fetchModChannels, fetchStatuses, FollowedChannel } from './twitch';
 import { fetchTwitchNotifications, TwitchNotification } from './notifications';
@@ -1162,6 +1162,7 @@ function buildState() {
     mods: modChannels(),
     starred: starredList(),
     quickMessages: store.config.quickMessages,
+    channelQuick: store.config.channelQuick,
     update: { state: updater.state, version: app.getVersion(), portable: updater.portable, supported: updater.supported },
     broadcaster: ownBroadcasterLogin(),
     systemLanguage: app.getLocale().toLowerCase().startsWith('de') ? 'de' : 'en',
@@ -1654,6 +1655,17 @@ function registerIpc(): void {
     store.config.quickMessages = sanitizeQuickMessages(list);
     saveAndPush(false);
     return store.config.quickMessages;
+  });
+
+  // Eigene Schnellnachrichten eines Kanals (leer und ohne Ausblenden = Eintrag entfernen)
+  ipcMain.handle('set-channel-quick', (_e, login: unknown, data: unknown) => {
+    const l = typeof login === 'string' ? normalizeLogin(login) : null;
+    if (!l) return null;
+    const q = sanitizeChannelQuick(data);
+    if (q) store.config.channelQuick[l] = q;
+    else delete store.config.channelQuick[l];
+    saveAndPush(false);
+    return store.config.channelQuick[l] ?? null;
   });
 
   ipcMain.handle('drops-notify', (_e, title: unknown, body: unknown) => {

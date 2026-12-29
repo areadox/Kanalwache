@@ -1812,6 +1812,17 @@ function openSubDialog(login: string): void {
   document.body.append(dlg);
 }
 
+/** Knöpfe der Schnellleiste eines Tabs: eigene des Kanals zuerst, dann die allgemeinen (falls nicht ausgeblendet) */
+function quickFor(t: Tab): { own: QuickMessage[]; general: QuickMessage[] } {
+  const cq = t.login ? state?.channelQuick?.[t.login] : undefined;
+  return { own: cq?.messages ?? [], general: cq?.hideGeneral ? [] : state?.quickMessages ?? [] };
+}
+
+function quickKey(t: Tab): string {
+  const q = quickFor(t);
+  return JSON.stringify([q.own, q.general, !!state?.auth.loggedIn]);
+}
+
 function buildQuickbar(t: Tab): HTMLElement {
   const bar = h('div', { class: 'quickbar', role: 'toolbar', 'aria-label': tr('Schnellleiste') });
   fillQuickbar(t, bar);
@@ -1823,8 +1834,17 @@ function fillQuickbar(t: Tab, bar: HTMLElement): void {
   const single = singleAudio();
   const vol = h('input', { type: 'range', min: '0', max: '100', step: '1', value: String(quickVolume), class: 'qb-vol', title: tr('Lautstärke'), 'aria-label': tr('Lautstärke') }) as HTMLInputElement;
   vol.addEventListener('input', () => setVolume(t, Number(vol.value)));
-  const messages = state?.quickMessages ?? [];
-  bar.dataset.key = JSON.stringify([messages, !!state?.auth.loggedIn]);
+  const { own, general } = quickFor(t);
+  const messages = [...own, ...general];
+  bar.dataset.key = quickKey(t);
+  const msgButton = (m: QuickMessage, mine: boolean) => {
+    const b = h('button', {
+      type: 'button', class: `qb-msg${mine ? ' is-own' : ''}`, disabled: !state?.auth.loggedIn,
+      title: state?.auth.loggedIn ? tr`In den Chat: ${expandMessage(m.text, t)}` : tr('Dafür bei Twitch anmelden'),
+    }, h('span', { text: m.label })) as HTMLButtonElement;
+    b.addEventListener('click', () => void sendQuick(t, m, b));
+    return b;
+  };
   bar.replaceChildren(
     h('button', {
       type: 'button', class: `qb-mute${muted ? ' is-muted' : ''}`, 'data-muted': String(muted),
@@ -1836,16 +1856,11 @@ function fillQuickbar(t: Tab, bar: HTMLElement): void {
     trButton(t) ?? '',
     h('span', { class: 'qb-sep' }),
     h('div', { class: 'qb-msgs' },
-      ...messages.map((m) => {
-        const b = h('button', {
-          type: 'button', class: 'qb-msg', disabled: !state?.auth.loggedIn,
-          title: state?.auth.loggedIn ? tr`In den Chat: ${expandMessage(m.text, t)}` : tr('Dafür bei Twitch anmelden'),
-        }, h('span', { text: m.label })) as HTMLButtonElement;
-        b.addEventListener('click', () => void sendQuick(t, m, b));
-        return b;
-      }),
+      ...own.map((m) => msgButton(m, true)),
+      own.length && general.length ? h('span', { class: 'qb-sep qb-sep-own', title: tr('Links: nur für diesen Kanal · rechts: für alle Kanäle') }) : null,
+      ...general.map((m) => msgButton(m, false)),
       !messages.length ? h('span', { class: 'muted qb-empty', text: tr('Noch keine Schnellnachrichten') }) : null),
-    iconButton('edit', tr('Schnellnachrichten bearbeiten'), () => openQuickDialog(), 'qb-edit'),
+    iconButton('edit', tr('Schnellnachrichten bearbeiten'), () => openQuickDialog(t.login ?? undefined), 'qb-edit'),
   );
 }
 
@@ -1858,7 +1873,7 @@ function updateQuickbars(): void {
     updateTrButton(t);
     syncTranslator(t);
     syncIncoming(t);
-    const key = JSON.stringify([state?.quickMessages ?? [], !!state?.auth.loggedIn]);
+    const key = quickKey(t);
     const focusInMsgs = !!t.qbar.querySelector('.qb-msgs')?.contains(document.activeElement);
     if (t.qbar.dataset.key !== key && !focusInMsgs) fillQuickbar(t, t.qbar);
   }
@@ -1879,25 +1894,82 @@ function updateMuteButton(t: Tab): void {
 // ---------- Schnellnachrichten bearbeiten ----------
 
 let qmDraft: QuickMessage[] = [];
+/** Welche Liste der Dialog bearbeitet: die allgemeine (null) oder die eines Kanals */
+let qmChannel: string | null = null;
+/** Kanal, aus dessen Schnellleiste der Dialog geöffnet wurde (für den Umschalter) */
+let qmFrom: string | null = null;
+let qmHideGeneral = false;
 
-function openQuickDialog(): void {
+/** Öffnet die Schnellnachrichten – aus einer Schnellleiste mit Umschalter „Alle Kanäle / Nur dieser Kanal“ */
+function openQuickDialog(fromLogin?: string): void {
   (document.getElementById('settings') as HTMLDialogElement).close();
-  qmDraft = (state?.quickMessages ?? []).map((m) => ({ ...m }));
-  renderQuickDialog();
+  qmFrom = fromLogin ?? null;
+  // Hat der Kanal schon eigene Knöpfe, gleich dort starten
+  loadQuickScope(qmFrom && state?.channelQuick?.[qmFrom] ? qmFrom : null);
   (document.getElementById('qm-dialog') as HTMLDialogElement).showModal();
 }
 
+function loadQuickScope(channel: string | null): void {
+  flushQuickDraft();
+  qmChannel = channel;
+  const cq = channel ? state?.channelQuick?.[channel] : undefined;
+  qmDraft = (channel ? cq?.messages ?? [] : state?.quickMessages ?? []).map((m) => ({ ...m }));
+  qmHideGeneral = !!cq?.hideGeneral;
+  renderQuickDialog();
+}
+
 let qmSaveTimer = 0;
+let qmSavePending: (() => Promise<void>) | null = null;
 function saveQuickDraft(): void {
   clearTimeout(qmSaveTimer);
-  qmSaveTimer = window.setTimeout(async () => {
-    const saved = await api.setQuickMessages(qmDraft.filter((m) => m.text.trim()));
-    if (state) state.quickMessages = saved;
+  const channel = qmChannel;
+  const draft = qmDraft.filter((m) => m.text.trim()).map((m) => ({ ...m }));
+  const hide = qmHideGeneral;
+  qmSavePending = async () => {
+    qmSavePending = null;
+    if (channel) {
+      const saved = await api.setChannelQuick(channel, { messages: draft, hideGeneral: hide });
+      if (state) {
+        if (saved) state.channelQuick = { ...state.channelQuick, [channel]: saved };
+        else { const rest = { ...state.channelQuick }; delete rest[channel]; state.channelQuick = rest; }
+      }
+    } else {
+      const saved = await api.setQuickMessages(draft);
+      if (state) state.quickMessages = saved;
+    }
     updateQuickbars();
-  }, 300);
+  };
+  qmSaveTimer = window.setTimeout(() => void qmSavePending?.(), 300);
+}
+
+/** Noch nicht gespeicherte Änderung sofort speichern (vor dem Umschalten der Liste und beim Schließen) */
+function flushQuickDraft(): void {
+  clearTimeout(qmSaveTimer);
+  if (qmSavePending) void qmSavePending();
+}
+
+function renderQuickScope(): void {
+  const scope = document.getElementById('qm-scope')!;
+  const genRow = document.getElementById('qm-general-row')!;
+  const ch = qmFrom ? channelByLogin(qmFrom) : undefined;
+  const name = qmFrom ? (ch ? displayName(ch) : qmFrom) : '';
+  scope.hidden = !qmFrom;
+  if (qmFrom) {
+    const btn = (label: string, target: string | null) => h('button', {
+      type: 'button', class: `seg-btn${qmChannel === target ? ' on' : ''}`, 'aria-pressed': String(qmChannel === target),
+      onclick: () => { if (qmChannel !== target) loadQuickScope(target); },
+    }, label);
+    scope.replaceChildren(btn(tr('Alle Kanäle'), null), btn(tr`Nur für ${name}`, qmFrom));
+  }
+  genRow.hidden = !qmChannel;
+  (document.getElementById('qm-general') as HTMLInputElement).checked = !qmHideGeneral;
+  document.getElementById('qm-general-label')!.textContent = tr`Knöpfe für alle Kanäle bei ${name} auch zeigen`;
+  document.getElementById('qm-reset')!.hidden = !!qmChannel;
+  document.getElementById('qm-hint-own')!.hidden = !qmChannel;
 }
 
 function renderQuickDialog(focusIndex?: number, focusField?: 'label' | 'text'): void {
+  renderQuickScope();
   const list = document.getElementById('qm-list')!;
   list.replaceChildren(...qmDraft.map((m, i) => {
     const label = h('input', { class: 'qm-label', value: m.label, maxlength: '24', placeholder: tr('Knopf'), 'aria-label': tr('Beschriftung') }) as HTMLInputElement;
@@ -1913,7 +1985,7 @@ function renderQuickDialog(focusIndex?: number, focusField?: 'label' | 'text'): 
     if (focusIndex === i) setTimeout(() => (focusField === 'text' ? text : label).focus(), 0);
     return row;
   }));
-  if (!qmDraft.length) list.append(h('p', { class: 'muted rule-hint', text: tr('Noch keine Schnellnachrichten – unten hinzufügen.') }));
+  if (!qmDraft.length) list.append(h('p', { class: 'muted rule-hint', text: qmChannel ? tr('Noch keine eigenen Knöpfe für diesen Kanal – unten hinzufügen.') : tr('Noch keine Schnellnachrichten – unten hinzufügen.') }));
   (document.getElementById('qm-add') as HTMLButtonElement).disabled = qmDraft.length >= 20;
 }
 
@@ -1933,7 +2005,13 @@ function setupQuickDialog(): void {
     saveQuickDraft();
     renderQuickDialog();
   });
-  document.getElementById('btn-quick')!.addEventListener('click', openQuickDialog);
+  document.getElementById('btn-quick')!.addEventListener('click', () => openQuickDialog());
+  document.getElementById('qm-general')!.addEventListener('change', (e) => {
+    qmHideGeneral = !(e.target as HTMLInputElement).checked;
+    saveQuickDraft();
+  });
+  // Beim Schließen nichts verlieren
+  document.getElementById('qm-dialog')!.addEventListener('close', flushQuickDraft);
 }
 
 // ---------- Updates ----------

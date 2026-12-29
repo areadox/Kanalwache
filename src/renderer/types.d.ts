@@ -75,6 +75,11 @@ interface QuickMessage {
   text: string;
 }
 
+interface ChannelQuick {
+  messages: QuickMessage[];
+  hideGeneral: boolean;
+}
+
 interface FollowedChannel {
   login: string;
   displayName: string;
@@ -149,6 +154,8 @@ interface AppState {
   /** Favoriten in deiner Reihenfolge */
   starred: string[];
   quickMessages: QuickMessage[];
+  /** Eigene Schnellnachrichten pro Kanal */
+  channelQuick: Record<string, ChannelQuick>;
   /** Dein eigener Kanal, wenn du mit diesem Account angemeldet bist */
   broadcaster: string | null;
   /** Sprache, die „Automatisch“ ergibt */
@@ -259,6 +266,7 @@ interface KanalwacheApi {
   updateNotes(): Promise<void>;
   chatSend(channel: string, text: string): Promise<Result>;
   setQuickMessages(list: QuickMessage[]): Promise<QuickMessage[]>;
+  setChannelQuick(login: string, data: ChannelQuick): Promise<ChannelQuick | null>;
   raidNotify(source: string, target: string): Promise<void>;
   onRaid(cb: (r: { source: string; target: string; guessed: boolean; text: string }) => void): void;
   setStarred(list: string[]): Promise<void>;

@@ -167,6 +167,7 @@ Below every stream (in the "player and chat only" view) there is a bar with:
 - **Volume slider** – one shared volume for all streams, which is remembered. Kanalwache keeps it the same in every player, even if Twitch resets the volume after adverts or on reload. If you move Twitch's own slider in the active stream, that becomes the new shared volume; Twitch's mute button toggles like Ctrl+M.
 - **Quick messages** – one click writes the message to the channel's chat with your account. The button briefly turns green when Twitch has accepted the message; if Twitch rejects it (e.g. follower-only, slow mode, timeout), the reason is given in the message.
 - **Pencil** – edit quick messages (also under Settings → *Chat & quick bar*): label and text, order, up to 20 of them. Placeholders: `{channel}` = name of the channel, `{me}` = your name (the German `{kanal}` and `{ich}` work too). Commands such as `!lurk` work, Twitch commands with `/` do not.
+- **Buttons per channel** – in the pencil dialog, switch from *All channels* to *Only for <channel>* at the top. These buttons only appear in that channel's quick bar, at the front with a purple outline and separated by a line from the buttons for all channels. The checkbox *Also show the buttons for all channels for …* hides or shows the general buttons in that channel. Handy for channel-specific commands such as `!tangia` or `!angeln`.
 
 If the window gets narrower, the quick messages move to a second line instead of disappearing; with a very narrow player the sound button shows only the icon.
 

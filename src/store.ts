@@ -118,6 +118,21 @@ export function sanitizeQuickMessages(raw: unknown): QuickMessage[] {
   return out;
 }
 
+/** Eigene Schnellnachrichten eines Kanals */
+export interface ChannelQuick {
+  messages: QuickMessage[];
+  /** Die allgemeinen Knöpfe in diesem Kanal ausblenden */
+  hideGeneral: boolean;
+}
+
+export function sanitizeChannelQuick(raw: unknown): ChannelQuick | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const messages = Array.isArray(r.messages) ? sanitizeQuickMessages(r.messages) : [];
+  const hideGeneral = r.hideGeneral === true;
+  return messages.length || hideGeneral ? { messages, hideGeneral } : null;
+}
+
 export interface Config {
   own: ChannelConfig | null;
   favorites: ChannelConfig[];
@@ -131,6 +146,8 @@ export interface Config {
   starred: string[];
   /** Schnellnachrichten für die Leiste unter dem Player */
   quickMessages: QuickMessage[];
+  /** Eigene Schnellnachrichten pro Kanal (Twitch-Login) – stehen vor den allgemeinen */
+  channelQuick: Record<string, ChannelQuick>;
   /** Bis wann die Twitch-Benachrichtigungen angesehen wurden (ms) – neuere zählen als ungelesen */
   notifSeenAt: number;
   /** Stand der Einstellungs-Umstellungen (1 = Auto-Abholen standardmäßig aus) */
@@ -271,6 +288,17 @@ export class Store {
       settings,
       giveawayRules: sanitizeRules(raw.giveawayRules),
       quickMessages: sanitizeQuickMessages(raw.quickMessages),
+      channelQuick: (() => {
+        const out: Record<string, ChannelQuick> = {};
+        if (raw.channelQuick && typeof raw.channelQuick === 'object') {
+          for (const [k, v] of Object.entries(raw.channelQuick as Record<string, unknown>)) {
+            const login = normalizeLogin(k);
+            const q = sanitizeChannelQuick(v);
+            if (login && q) out[login] = q;
+          }
+        }
+        return out;
+      })(),
       starred: Array.isArray(raw.starred)
         ? [...new Set((raw.starred as unknown[]).map((x) => (typeof x === 'string' ? normalizeLogin(x) : null)).filter((x): x is string => !!x))]
         : [],

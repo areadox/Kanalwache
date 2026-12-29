@@ -365,6 +365,9 @@
   <dialog id="qm-dialog" class="wide">
     <form method="dialog" class="settings">
       <h2>Schnellnachrichten</h2>
+      <div id="qm-scope" class="seg qm-scope" role="group" aria-label="Für welche Kanäle" hidden></div>
+      <p class="muted rule-hint" id="qm-hint-own" hidden>Diese Knöpfe erscheinen nur in der Schnellleiste dieses Kanals – vor den Knöpfen für alle Kanäle.</p>
+      <label class="qm-general" id="qm-general-row" hidden><input type="checkbox" id="qm-general"> <span id="qm-general-label"></span></label>
       <p class="muted rule-hint">Erscheinen als Knöpfe in der Leiste unter dem Player. Ein Klick schreibt die Nachricht mit deinem Account in den Chat des Kanals.
         Platzhalter: <code>{kanal}</code> = Name des Kanals, <code>{ich}</code> = dein Name. Auch Befehle wie <code>!lurk</code> gehen.</p>
       <div id="qm-list" class="qm-list"></div>

@@ -58,6 +58,7 @@ contextBridge.exposeInMainWorld('kanalwache', {
   setOpenChannels: (list: string[]) => ipcRenderer.invoke('set-open-channels', list),
   chatSend: (channel: string, text: string) => ipcRenderer.invoke('chat-send', channel, text),
   setQuickMessages: (list: unknown) => ipcRenderer.invoke('set-quick-messages', list),
+  setChannelQuick: (login: string, data: unknown) => ipcRenderer.invoke('set-channel-quick', login, data),
   onShortcut: (cb: (name: string) => void) => ipcRenderer.on('shortcut', (_e, n) => cb(n)),
   setGiveawayRules: (rules: unknown) => ipcRenderer.invoke('set-giveaway-rules', rules),
   testGiveawayMessage: (text: string, privileged: boolean) => ipcRenderer.invoke('test-giveaway-message', text, privileged),

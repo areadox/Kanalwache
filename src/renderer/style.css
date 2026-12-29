@@ -1194,3 +1194,9 @@ body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; 
 #st-help { min-height: calc(100% - 24px); }
 .st-desc.srv-connected { color: var(--ok); }
 .st-desc.srv-error { color: var(--live); }
+
+/* Schnellnachrichten pro Kanal */
+.qm-scope { margin: 4px 0 8px; display: inline-flex; }
+.qm-general { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
+.qb-sep-own { height: 18px; margin: 0 2px; }
+.qb-msg.is-own { border-color: var(--accent); }
