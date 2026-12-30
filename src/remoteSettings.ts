@@ -40,10 +40,6 @@ export interface RemoteChanges {
 }
 
 const t = (de: string, en: string): Text => ({ de, en });
-const RISK = t(
-  'Gegen Twitch-Regeln: Twitch verbietet in seinen Nutzungsbedingungen, den Dienst automatisiert zu nutzen. Gefährdet wäre dein Konto.',
-  'Against Twitch rules: Twitch’s terms of service forbid automated use of the service. Your account would be at risk.',
-);
 const SERVICES: Entry[] = [
   { id: 'mymemory', name: t('MyMemory (kostenlos)', 'MyMemory (free)') },
   { id: 'deepl', name: 'DeepL' },
@@ -116,9 +112,19 @@ export function remoteGroups(c: Config): RemoteGroup[] {
         ]),
       ],
     },
-    // Bewusst NICHT aus der Ferne änderbar (nur in Kanalwache selbst): Schnellnachrichten (Texte, die mit deinem
-    // Account in den Chat gehen), automatisches Abholen von Kanalpunkten/Drops und der Autostart. Kanalwache kann
-    // nicht prüfen, ob der Server echt ist – wer sich als Server ausgibt, soll daran nichts drehen können.
+    {
+      // Texte, die mit deinem Account in den Chat gehen: Änderungen vom Server gelten erst, wenn du sie in
+      // Kanalwache bestätigst (Kanalwache kann nicht prüfen, ob der Server echt ist).
+      titel: t('Schnellnachrichten', 'Quick messages'),
+      hilfe: t('Änderungen musst du in Kanalwache bestätigen – dort erscheint eine Nachfrage.', 'Changes have to be confirmed in Kanalwache – a prompt appears there.'),
+      felder: [{
+        id: 'quickMessages', name: t('Knöpfe unter dem Player', 'Buttons below the player'), art: 'mehrzeilig',
+        wert: c.quickMessages.map((q) => `${q.label} | ${q.text}`).join('\n'),
+        hilfe: t('Je Zeile: Beschriftung | Nachricht. {kanal} und {ich} werden ersetzt, höchstens 20 Stück.', 'Per line: label | message. {channel} and {me} are replaced, 20 at most.'),
+      }],
+    },
+    // Bewusst NICHT aus der Ferne änderbar (nur in Kanalwache selbst): automatisches Abholen von
+    // Kanalpunkten/Drops und der Autostart.
     {
       titel: t('Übersetzer', 'Translator'),
       hilfe: t('Adressen und Schlüssel der Dienste trägst du in Kanalwache ein.', 'Addresses and keys of the services are entered in Kanalwache.'),

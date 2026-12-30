@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { clampPoll, normalizeLogin, sanitizeChannelQuick, sanitizeQuickMessages, Settings, Store } from './store';
+import { clampPoll, normalizeLogin, QuickMessage, sanitizeChannelQuick, sanitizeQuickMessages, Settings, Store } from './store';
 import { isKickInput, KickClient, KickStatus, normalizeKickSlug } from './kick';
 import { ChannelStatus, fetchFollows, fetchModChannels, fetchStatuses, FollowedChannel } from './twitch';
 import { fetchTwitchNotifications, TwitchNotification } from './notifications';
@@ -27,35 +27,9 @@ const KICK_URL_RE = /^https:\/\/([a-z0-9-]+\.)*kick\.com(\/|$)/i;
 /** Seiten, die in Kanalwache selbst angezeigt werden dürfen */
 const allowedUrl = (url: string) => TWITCH_URL_RE.test(url) || KICK_URL_RE.test(url);
 
-/**
- * „Mit Google anmelden“: Google sperrt eingebettete Browser („Dieser Browser oder diese App ist unter Umständen
- * nicht sicher“). Versuch: Auf Googles Anmeldeseiten gibt sich Kanalwache als Firefox aus und schickt keine
- * Chromium-Kennungen (Client Hints) mit. Ob Google das durchgehen lässt, entscheidet Google.
- */
+/** Googles Anmeldeseiten – Google sperrt „Mit Google anmelden“ in eingebetteten Browsern; Weg: externer Browser */
 const GOOGLE_AUTH_RE = /^https:\/\/accounts\.google\.[a-z.]+(\/|$)/i;
-const FIREFOX_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0';
 
-function setupGoogleLogin(ses: Electron.Session): void {
-  ses.webRequest.onBeforeSendHeaders({ urls: ['https://accounts.google.com/*', 'https://accounts.google.de/*'] }, (details, cb) => {
-    const headers: Record<string, string> = {};
-    for (const [k, v] of Object.entries(details.requestHeaders)) {
-      if (/^sec-ch-ua/i.test(k)) continue;
-      headers[k] = v;
-    }
-    headers['User-Agent'] = FIREFOX_UA;
-    cb({ requestHeaders: headers });
-  });
-}
-
-/** Für Googles Anmeldeseiten auch navigator.userAgent auf Firefox stellen, danach wieder zurück */
-function attachGoogleUa(contents: Electron.WebContents, normalUa: string): void {
-  const apply = (url: string) => {
-    const want = GOOGLE_AUTH_RE.test(url) ? FIREFOX_UA : normalUa;
-    if (contents.getUserAgent() !== want) contents.setUserAgent(want);
-  };
-  contents.on('did-start-navigation', (d) => { if (d.isMainFrame) apply(d.url); });
-  contents.on('will-redirect', (d) => { if (d.isMainFrame) apply(d.url); });
-}
 const startHidden = process.argv.includes('--hidden');
 
 let win: BrowserWindow | null = null;
@@ -689,10 +663,7 @@ async function init(): Promise<void> {
     if (cookie.domain?.includes('kick.com') && KICK_AUTH_COOKIES.includes(cookie.name)) void refreshKickAuth();
   });
 
-  setupGoogleLogin(ses);
   app.on('web-contents-created', (_e, contents) => {
-    // Gilt für Tabs und für Anmelde-Fenster (Popups)
-    if (contents.getType() === 'webview' || contents.getType() === 'window') attachGoogleUa(contents, ses.getUserAgent());
     // Popup-Fenster (Twitch/Kick/Google): weitere Fenster nur für dieselben Seiten, alles andere in den Browser
     if (contents.getType() === 'window' && contents !== win?.webContents) {
       contents.setWindowOpenHandler(({ url }) => {
@@ -1321,6 +1292,30 @@ function updateKick(slug: unknown, patch: unknown): void {
   if (p.autoOpen === true && kickStatuses.get(cfg.login)?.live) openKick(cfg.login, true);
 }
 
+/** Nachfragen nacheinander zeigen, nie zwei gleichzeitig */
+let quickAsk: Promise<void> = Promise.resolve();
+
+/** Fragt im Kanalwache-Fenster nach, ob die Schnellnachrichten vom Server übernommen werden sollen */
+async function confirmRemoteQuick(list: QuickMessage[]): Promise<void> {
+  if (JSON.stringify(list) === JSON.stringify(store.config.quickMessages)) return;
+  const lines = list.slice(0, 20).map((q) => `${q.label}  →  ${q.text.length > 80 ? `${q.text.slice(0, 80)}…` : q.text}`);
+  const options: Electron.MessageBoxOptions = {
+    type: 'question',
+    title: 'Kanalwache',
+    message: tr('Der Simulat-Streamer möchte deine Schnellnachrichten ändern'),
+    detail: `${tr('Diese Texte gehen beim Klick mit deinem Account in den Chat. Nur übernehmen, wenn du das gerade selbst im Server geändert hast.')}\n\n${lines.length ? lines.join('\n') : tr('(alle Schnellnachrichten entfernen)')}`,
+    buttons: [tr('Ablehnen'), tr('Übernehmen')],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  };
+  const visible = !!win && win.isVisible() && !win.isMinimized();
+  const r = visible && win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+  if (r.response === 1) store.config.quickMessages = list;
+  // In beiden Fällen den gültigen Stand zurück an den Server
+  saveAndPush(false);
+}
+
 /** Änderungen aus dem Simulat-Streamer (Dienste → Kanalwache) übernehmen, wie aus dem Einstellungsfenster */
 function applyRemoteSettings(werte: unknown): void {
   const c = readRemoteChanges(store.config, werte);
@@ -1328,7 +1323,11 @@ function applyRemoteSettings(werte: unknown): void {
     store.config.giveawayRules = c.rules;
     compiledRules = null;
   }
-  if (c.quickMessages) store.config.quickMessages = c.quickMessages;
+  // Schnellnachrichten gehen mit deinem Account in den Chat – vom Server nur nach Bestätigung übernehmen
+  if (c.quickMessages && JSON.stringify(c.quickMessages) !== JSON.stringify(store.config.quickMessages)) {
+    const list = c.quickMessages;
+    quickAsk = quickAsk.then(() => confirmRemoteQuick(list)).catch(() => {});
+  }
   for (const { kick: isKick, login, patch } of c.channels) (isKick ? updateKick : updateChannel)(login, patch);
   if (Object.keys(c.settings).length) updateSettings(c.settings);
   else saveAndPush(false);

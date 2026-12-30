@@ -591,6 +591,8 @@ const EN: Record<string, string> = {
   'Mit externem Browser …': 'With external browser …',
   'Kick-Konto': 'Kick account',
   'Kick-Kanäle': 'Kick channels',
+  'Hinweis: „Mit Google anmelden“ geht hier nicht (Google sperrt das). Nimm Benutzername und Passwort – oder Einstellungen → Konto & Kanäle → „Mit externem Browser …“.': 'Note: “Sign in with Google” does not work here (Google blocks it). Use user name and password – or Settings → Account & channels → “With external browser …”.',
+  'Oben rechts auf der Kick-Seite „Anmelden“ klicken. „Mit Google anmelden“ geht hier nicht (Google sperrt das) – nimm E-Mail und Passwort oder Einstellungen → Konto & Kanäle → „Mit externem Browser …“.': 'Click “Log In” at the top right of the Kick page. “Sign in with Google” does not work here (Google blocks it) – use e-mail and password or Settings → Account & channels → “With external browser …”.',
   'Kick-Anmeldung abgelaufen.': 'Kick login expired.',
   'Neu anmelden': 'Log in again',
   'Anmeldung abgelaufen – bitte neu anmelden': 'Login expired – please log in again',

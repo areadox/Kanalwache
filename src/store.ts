@@ -1,3 +1,4 @@
+import { safeStorage } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Language, tr } from './i18n';
@@ -133,6 +134,28 @@ export function sanitizeChannelQuick(raw: unknown): ChannelQuick | null {
   return messages.length || hideGeneral ? { messages, hideGeneral } : null;
 }
 
+/**
+ * Schlüssel der Übersetzungsdienste und das Server-Passwort liegen verschlüsselt in kanalwache.json
+ * (Windows-Datenschutz DPAPI über Electrons safeStorage, an dein Windows-Konto gebunden). Kopierst du die Datei
+ * auf einen anderen PC oder ein anderes Konto, müssen sie neu eingetragen werden.
+ */
+const SECRET_KEYS = ['deeplKey', 'translateKey', 'translateInKey', 'serverPassword'] as const;
+const SECRET_PREFIX = 'enc:v1:';
+
+function canEncrypt(): boolean {
+  try { return safeStorage.isEncryptionAvailable(); } catch { return false; }
+}
+
+function encryptSecret(value: string): string {
+  if (!value || !canEncrypt()) return value;
+  try { return SECRET_PREFIX + safeStorage.encryptString(value).toString('base64'); } catch { return value; }
+}
+
+function decryptSecret(value: string): string {
+  if (!value.startsWith(SECRET_PREFIX)) return value;
+  try { return safeStorage.decryptString(Buffer.from(value.slice(SECRET_PREFIX.length), 'base64')); } catch { return ''; }
+}
+
 export interface Config {
   own: ChannelConfig | null;
   favorites: ChannelConfig[];
@@ -233,7 +256,13 @@ export class Store {
   constructor(userDataDir: string) {
     this.file = path.join(userDataDir, 'kanalwache.json');
     this.config = this.load();
+    // Alte Klartext-Einträge gleich verschlüsselt zurückschreiben
+    if (this.plainSecrets && canEncrypt()) {
+      try { this.save(); } catch { /* beim nächsten Speichern */ }
+    }
   }
+
+  private plainSecrets = false;
 
   private load(): Config {
     let raw: Record<string, unknown> = {};
@@ -270,6 +299,10 @@ export class Store {
     const settings = { ...DEFAULT_SETTINGS };
     for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
       if (typeof settingsRaw[key] === typeof DEFAULT_SETTINGS[key]) (settings as any)[key] = settingsRaw[key];
+    }
+    for (const key of SECRET_KEYS) {
+      if (settings[key] && !settings[key].startsWith(SECRET_PREFIX)) this.plainSecrets = true;
+      settings[key] = decryptSecret(settings[key]);
     }
     settings.pollSeconds = clampPoll(settings.pollSeconds);
     // Einmalige Umstellung: automatisches Abholen (Kanalpunkte, Drops) aus – Twitch verbietet Automatik.
@@ -313,7 +346,10 @@ export class Store {
   save(): void {
     const tmp = this.file + '.tmp';
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify(this.config, null, 2), 'utf8');
+    // Schlüssel und Passwörter nicht im Klartext ablegen
+    const settings = { ...this.config.settings };
+    for (const key of SECRET_KEYS) settings[key] = encryptSecret(settings[key]);
+    fs.writeFileSync(tmp, JSON.stringify({ ...this.config, settings }, null, 2), 'utf8');
     fs.renameSync(tmp, this.file);
   }
 

@@ -28,6 +28,11 @@ export function tr(text: string | TemplateStringsArray, ...values: unknown[]): s
 }
 
 const EN: Record<string, string> = {
+  'Der Simulat-Streamer möchte deine Schnellnachrichten ändern': 'The Simulat-Streamer wants to change your quick messages',
+  'Diese Texte gehen beim Klick mit deinem Account in den Chat. Nur übernehmen, wenn du das gerade selbst im Server geändert hast.': 'These texts are sent to chat with your account when clicked. Only accept if you have just changed this on the server yourself.',
+  '(alle Schnellnachrichten entfernen)': '(remove all quick messages)',
+  'Ablehnen': 'Decline',
+  'Übernehmen': 'Accept',
   'Ungültige Einstellung: {0}': 'Invalid setting: {0}',
   '{0} ist live auf Kick': '{0} is live on Kick',
   'Bitte nur den Wert des Cookies einfügen.': 'Please paste only the value of the cookie.',

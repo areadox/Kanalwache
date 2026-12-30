@@ -652,6 +652,7 @@ function openLogin(): void {
   if (restartLoginTab('login', 'https://www.twitch.tv/login')) return;
   createTab({ id: 'login', kind: 'login', login: null, auto: false, muted: false, mode: 'viewer' });
   activate('login');
+  toast(tr('Hinweis: „Mit Google anmelden“ geht hier nicht (Google sperrt das). Nimm Benutzername und Passwort – oder Einstellungen → Konto & Kanäle → „Mit externem Browser …“.'));
 }
 
 function openKick(slug: string, opts: { auto: boolean; muted: boolean; focus: boolean }): void {
@@ -679,7 +680,7 @@ function openKickLogin(): void {
   if (restartLoginTab('kicklogin', 'https://kick.com/')) return;
   createTab({ id: 'kicklogin', kind: 'kicklogin', login: null, auto: false, muted: true, mode: 'viewer' });
   activate('kicklogin');
-  toast(tr('Oben rechts auf der Kick-Seite „Anmelden“ klicken – Kanalwache merkt sich die Anmeldung.'));
+  toast(tr('Oben rechts auf der Kick-Seite „Anmelden“ klicken. „Mit Google anmelden“ geht hier nicht (Google sperrt das) – nimm E-Mail und Passwort oder Einstellungen → Konto & Kanäle → „Mit externem Browser …“.'));
 }
 
 function closeTab(id: string, batch = false, recStopped = false): void {
