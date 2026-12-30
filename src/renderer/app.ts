@@ -3103,7 +3103,9 @@ function renderKick(): void {
       ? h('span', { class: 'kick-auth ok', title: tr('Mit deinem Kick-Account angemeldet – du kannst im Kick-Chat schreiben.') },
           h('span', { class: 'auth-dot' }), tr('Bei Kick angemeldet'),
           h('button', { type: 'button', class: 'link-btn', text: tr('Abmelden'), onclick: () => { if (confirm(tr('Bei Kick abmelden?'))) void resetKickLogin(true); } }))
-      : h('button', { type: 'button', class: 'link-btn', text: tr('Bei Kick anmelden (zum Chatten)'), onclick: openKickLogin }),
+      : h('span', { class: 'kick-auth' },
+          state.kickExpired ? h('span', { class: 'kick-expired', text: tr('Kick-Anmeldung abgelaufen.') }) : null,
+          h('button', { type: 'button', class: 'link-btn', text: state.kickExpired ? tr('Neu anmelden') : tr('Bei Kick anmelden (zum Chatten)'), onclick: openKickLogin })),
   );
 }
 
@@ -4602,7 +4604,7 @@ function syncSettingsForm(): void {
     h('div', { class: 'st-row' },
       h('span', { class: 'st-text' },
         h('span', { class: 'st-title', text: tr('Kick-Konto') }),
-        h('span', { class: 'st-desc', text: state.kickAuth ? tr('Angemeldet') : tr('Nicht angemeldet') })),
+        h('span', { class: 'st-desc', text: state.kickAuth ? tr('Angemeldet') : state.kickExpired ? tr('Anmeldung abgelaufen – bitte neu anmelden') : tr('Nicht angemeldet') })),
       h('span', { class: 'st-btns' },
         state.kickAuth
           ? h('button', { class: 'btn small danger', type: 'button', text: tr('Abmelden'), onclick: async () => {
@@ -4706,7 +4708,9 @@ function extLoginPanel(p: 'twitch' | 'kick'): HTMLElement | null {
       if (!r.ok) { msg.textContent = r.error ?? tr('Ging nicht.'); return; }
       input.value = '';
       extLoginOpen = null;
-      toast(r.user ? tr`Angemeldet als ${r.user}.` : tr('Anmeldung übernommen.'));
+      toast(r.user ? tr`Angemeldet als ${r.user}.`
+        : r.unverified ? tr('Wert übernommen – Kanalwache konnte ihn aber nicht bei Kick prüfen. Ob er stimmt, siehst du im Kick-Chat.')
+          : tr('Anmeldung übernommen.'));
       for (const t of tabs.values()) if (p === 'kick' ? t.kind === 'kick' : t.kind === 'stream') reloadTab(t);
       closeTab(p === 'kick' ? 'kicklogin' : 'login');
       syncSettingsForm();

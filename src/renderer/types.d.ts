@@ -138,6 +138,8 @@ interface AppState {
   kick: ChannelView[];
   /** Bei Kick angemeldet (Cookie vorhanden) */
   kickAuth: boolean;
+  /** Kick-Sitzung abgelaufen – neu anmelden */
+  kickExpired?: boolean;
   /** Verbindung zum Simulat-Streamer */
   server: { state: 'off' | 'connecting' | 'connected' | 'error'; message: string | null };
   settings: AppSettings;
@@ -219,7 +221,7 @@ interface KanalwacheApi {
   kickUpdate(slug: string, patch: Partial<Pick<ChannelView, 'autoOpen' | 'notify' | 'server' | 'fullPage'>>): Promise<void>;
   kickMove(slug: string, dir: -1 | 1): Promise<void>;
   kickLogout(): Promise<void>;
-  importLogin(platform: 'twitch' | 'kick', value: string): Promise<{ ok: boolean; error?: string; user?: string }>;
+  importLogin(platform: 'twitch' | 'kick', value: string): Promise<{ ok: boolean; error?: string; user?: string; unverified?: boolean }>;
   diagInfo(): Promise<Record<string, string>>;
   copyText(text: string): Promise<void>;
   removeChannel(login: string): Promise<void>;

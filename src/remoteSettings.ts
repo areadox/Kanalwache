@@ -116,14 +116,9 @@ export function remoteGroups(c: Config): RemoteGroup[] {
         ]),
       ],
     },
-    {
-      titel: t('Schnellnachrichten', 'Quick messages'),
-      felder: [{
-        id: 'quickMessages', name: t('Knöpfe unter dem Player', 'Buttons below the player'), art: 'mehrzeilig',
-        wert: c.quickMessages.map((q) => `${q.label} | ${q.text}`).join('\n'),
-        hilfe: t('Je Zeile: Beschriftung | Nachricht. {kanal} und {ich} werden ersetzt, höchstens 20 Stück.', 'Per line: label | message. {channel} and {me} are replaced, 20 at most.'),
-      }],
-    },
+    // Bewusst NICHT aus der Ferne änderbar (nur in Kanalwache selbst): Schnellnachrichten (Texte, die mit deinem
+    // Account in den Chat gehen), automatisches Abholen von Kanalpunkten/Drops und der Autostart. Kanalwache kann
+    // nicht prüfen, ob der Server echt ist – wer sich als Server ausgibt, soll daran nichts drehen können.
     {
       titel: t('Übersetzer', 'Translator'),
       hilfe: t('Adressen und Schlüssel der Dienste trägst du in Kanalwache ein.', 'Addresses and keys of the services are entered in Kanalwache.'),
@@ -162,8 +157,6 @@ export function remoteGroups(c: Config): RemoteGroup[] {
       felder: [
         on('dropsCheck', t('Drop-Inventar prüfen', 'Check drop inventory')),
         on('dropsNotify', t('Windows-Meldung bei Drops', 'Windows notification for drops')),
-        on('autoClaimPoints', t('Kanalpunkte-Bonus automatisch abholen', 'Claim channel points bonus automatically'), RISK),
-        on('autoClaimDrops', t('Fertige Drops automatisch abholen', 'Claim finished drops automatically'), RISK),
       ],
     },
     {
@@ -181,7 +174,6 @@ export function remoteGroups(c: Config): RemoteGroup[] {
         pick('language', t('Sprache', 'Language'), [{ id: 'auto', name: t('Automatisch (wie Windows)', 'Automatic (like Windows)') }, { id: 'de', name: 'Deutsch' }, { id: 'en', name: 'English' }], t('Gilt nach dem nächsten Start von Kanalwache.', 'Applies after the next start of Kanalwache.')),
         on('closeToTray', t('Beim Schließen im Infobereich weiterlaufen', 'Keep running in the notification area when closed')),
         on('startInTray', t('Versteckt im Infobereich starten', 'Start hidden in the notification area')),
-        on('autostart', t('Mit Windows starten', 'Start with Windows')),
         on('autoUpdate', t('Automatisch nach Updates suchen', 'Check for updates automatically')),
       ],
     },

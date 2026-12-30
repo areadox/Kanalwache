@@ -6,6 +6,7 @@ import { Updater } from './updater';
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { clampPoll, normalizeLogin, sanitizeChannelQuick, sanitizeQuickMessages, Settings, Store } from './store';
 import { isKickInput, KickClient, KickStatus, normalizeKickSlug } from './kick';
 import { ChannelStatus, fetchFollows, fetchModChannels, fetchStatuses, FollowedChannel } from './twitch';
@@ -65,6 +66,8 @@ let statuses = new Map<string, ChannelStatus>();
 let kickStatuses = new Map<string, KickStatus>();
 let kickError: string | null = null;
 let kickAuth = false;
+/** Cookie ist da, aber Kick nimmt ihn nicht mehr an (Sitzung abgelaufen oder im Browser abgemeldet) */
+let kickExpired = false;
 const kick = new KickClient(PARTITION);
 let lastCheck: number | null = null;
 let lastError: string | null = null;
@@ -233,7 +236,7 @@ async function refreshNotifs(): Promise<void> {
 
 function openNotif(n: TwitchNotification): void {
   if (n.login) openChannel(n.login, false);
-  else if (n.url) void shell.openExternal(n.url);
+  else if (n.url && /^https:\/\//i.test(n.url)) void shell.openExternal(n.url);
 }
 
 // ---------- Zuschauerserien ----------
@@ -690,6 +693,16 @@ async function init(): Promise<void> {
   app.on('web-contents-created', (_e, contents) => {
     // Gilt für Tabs und für Anmelde-Fenster (Popups)
     if (contents.getType() === 'webview' || contents.getType() === 'window') attachGoogleUa(contents, ses.getUserAgent());
+    // Popup-Fenster (Twitch/Kick/Google): weitere Fenster nur für dieselben Seiten, alles andere in den Browser
+    if (contents.getType() === 'window' && contents !== win?.webContents) {
+      contents.setWindowOpenHandler(({ url }) => {
+        if (allowedUrl(url) || GOOGLE_AUTH_RE.test(url)) {
+          return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, icon: iconPath(), webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true } } };
+        }
+        if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
+        return { action: 'deny' };
+      });
+    }
     if (contents.getType() !== 'webview') return;
     // Tastenkürzel auch dann, wenn Player oder Chat den Fokus haben
     contents.on('before-input-event', (e, input) => {
@@ -727,6 +740,7 @@ async function init(): Promise<void> {
   updater.start(store.config.settings.autoUpdate);
   setInterval(() => detector.sweep(), 60_000);
   setInterval(() => void syncFollows(), 10 * 60_000);
+  setInterval(() => void refreshKickAuth(), 30 * 60_000);
 }
 
 function createWindow(): void {
@@ -749,6 +763,16 @@ function createWindow(): void {
     },
   });
   setTaskbarIcon(win);
+  // Das Kanalwache-Fenster selbst darf nie eine andere Seite laden (z. B. wenn ein Link oder eine Datei
+  // hineingezogen wird) – die Seite hätte sonst Zugriff auf alle internen Befehle.
+  const ownPage = pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href;
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url.split(/[?#]/)[0] !== ownPage) e.preventDefault();
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
   // Rechtsklick (Einfügen usw.) auch im Kanalwache-Fenster selbst, z. B. in den Einstellungen
   attachContextMenu(win.webContents);
   loadPage();
@@ -995,14 +1019,55 @@ async function refreshAuth(): Promise<void> {
 /** Kick merkt sich die Anmeldung in diesem Cookie */
 const KICK_AUTH_COOKIES = ['session_token', 'kick_session_token'];
 
-async function refreshKickAuth(): Promise<void> {
+/**
+ * Fragt Kick, ob die Sitzung noch gilt. 'unknown' = nicht prüfbar (z. B. Cloudflare blockt) – dann zählt der Cookie.
+ */
+async function checkKickSession(value: string): Promise<{ result: 'ok' | 'invalid' | 'unknown'; user?: string }> {
+  try {
+    let bearer = value;
+    try { bearer = decodeURIComponent(value); } catch { /* Wert unverändert nehmen */ }
+    const res = await session.fromPartition(PARTITION).fetch('https://kick.com/api/v1/user', {
+      credentials: 'include',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${bearer}` },
+    });
+    if (res.status === 401) return { result: 'invalid' };
+    const text = await res.text();
+    if (res.ok && /^\s*\{/.test(text)) {
+      const user = JSON.parse(text)?.username;
+      return { result: 'ok', user: typeof user === 'string' ? user : undefined };
+    }
+  } catch {
+    // nicht erreichbar
+  }
+  return { result: 'unknown' };
+}
+
+let kickCheckedValue = '';
+let kickCheckedAt = 0;
+
+async function refreshKickAuth(force = false): Promise<void> {
   const cookies = await session.fromPartition(PARTITION).cookies.get({ url: 'https://kick.com' }).catch(() => [] as Electron.Cookie[]);
-  const next = cookies.some((c) => KICK_AUTH_COOKIES.includes(c.name) && !!c.value);
-  if (next !== kickAuth) {
+  const cookie = cookies.find((c) => KICK_AUTH_COOKIES.includes(c.name) && !!c.value);
+  let next = !!cookie;
+  let expired = false;
+  if (cookie) {
+    // Nicht bei jeder Cookie-Änderung fragen: nur bei neuem Wert oder alle 30 Minuten
+    if (force || cookie.value !== kickCheckedValue || Date.now() - kickCheckedAt > 30 * 60_000) {
+      kickCheckedValue = cookie.value;
+      kickCheckedAt = Date.now();
+      kickLastResult = (await checkKickSession(cookie.value)).result;
+    }
+    if (kickLastResult === 'invalid') { next = false; expired = true; }
+  } else {
+    kickCheckedValue = '';
+  }
+  if (next !== kickAuth || expired !== kickExpired) {
     kickAuth = next;
+    kickExpired = expired;
     pushState();
   }
 }
+let kickLastResult: 'ok' | 'invalid' | 'unknown' = 'unknown';
 
 // ---------- Live-Abfrage ----------
 
@@ -1152,6 +1217,7 @@ function buildState() {
     favorites: c.favorites.map(view),
     kick: c.kick.map((k) => ({ ...k, status: kickStatuses.get(k.login) ?? null })),
     kickAuth,
+    kickExpired,
     server: { state: serverLink.state, message: serverLink.message },
     settings: c.settings,
     auth,
@@ -1285,7 +1351,15 @@ async function addKick(input: unknown): Promise<{ ok: boolean; error?: string }>
  * „Mit Google anmelden“) und kopierst den Anmelde-Cookie in Kanalwache. Kanalwache prüft ihn und legt ihn
  * in seiner eigenen Sitzung ab – danach bist du in Kanalwache genauso angemeldet.
  */
-async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boolean; error?: string; user?: string }> {
+/** Den kopierten Anmelde-Wert nicht in der Zwischenablage liegen lassen */
+function forgetClipboard(value: string): void {
+  void Promise.resolve()
+    .then(() => clipboard.readText())
+    .then((text) => { if (String(text).includes(value)) clipboard.clear(); })
+    .catch(() => {});
+}
+
+async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boolean; error?: string; user?: string; unverified?: boolean }> {
   const value = typeof raw === 'string' ? raw.trim().replace(/^["']|["']$/g, '').replace(/^(session_token|auth-token)\s*[=:]\s*/i, '') : '';
   if (!value || /\s/.test(value) || value.length > 4096) return { ok: false, error: tr('Bitte nur den Wert des Cookies einfügen.') };
   const ses = session.fromPartition(PARTITION);
@@ -1309,6 +1383,7 @@ async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boole
     for (const [name, v] of [['auth-token', value], ['login', login], ['name', login], ['persistent', `${info?.user_id ?? ''}%3A%3A${value}`], ['twilight-user', encodeURIComponent(JSON.stringify(twilight))]] as const) {
       await ses.cookies.set({ ...base, name, value: v }).catch(() => {});
     }
+    forgetClipboard(value);
     await refreshAuth();
     return { ok: true, user: login };
   }
@@ -1316,23 +1391,19 @@ async function importLogin(platform: unknown, raw: unknown): Promise<{ ok: boole
   if (platform === 'kick') {
     await ses.cookies.set({ url: 'https://kick.com', domain: '.kick.com', path: '/', name: 'session_token', value, secure: true, sameSite: 'lax', expirationDate }).catch(() => {});
     // Prüfen, ob Kick den Wert annimmt (Kicks Webseite schickt ihn als Bearer-Token)
-    let user: string | undefined;
-    try {
-      const res = await ses.fetch('https://kick.com/api/v1/user', {
-        credentials: 'include',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${decodeURIComponent(value)}` },
-      });
-      if (res.status === 401) {
-        await ses.cookies.remove('https://kick.com/', 'session_token').catch(() => {});
-        return { ok: false, error: tr('Kick nimmt diesen Wert nicht an – richtigen Cookie (session_token) kopiert?') };
-      }
-      const text = await res.text();
-      if (res.ok && /^\s*\{/.test(text)) user = JSON.parse(text)?.username;
-    } catch {
-      // Prüfung nicht möglich (z. B. Cloudflare) – Cookie bleibt trotzdem gesetzt
+    const check = await checkKickSession(value);
+    if (check.result === 'invalid') {
+      await ses.cookies.remove('https://kick.com/', 'session_token').catch(() => {});
+      await refreshKickAuth(true);
+      return { ok: false, error: tr('Kick nimmt diesen Wert nicht an – richtigen Cookie (session_token) kopiert?') };
     }
+    kickCheckedValue = value;
+    kickCheckedAt = Date.now();
+    kickLastResult = check.result;
+    forgetClipboard(value);
     await refreshKickAuth();
-    return { ok: true, user };
+    // 'unknown': Prüfung war nicht möglich (z. B. Cloudflare) – ehrlich sagen statt Erfolg melden
+    return { ok: true, user: check.user, unverified: check.result === 'unknown' };
   }
   return { ok: false, error: tr('Ungültige Anfrage.') };
 }

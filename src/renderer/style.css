@@ -1200,3 +1200,6 @@ body.sb-collapsed .pf-live { min-width: 14px; padding: 0 3px; font-size: 9.5px; 
 .qm-general { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
 .qb-sep-own { height: 18px; margin: 0 2px; }
 .qb-msg.is-own { border-color: var(--accent); }
+
+.kick-expired { color: #ffb020; margin-right: 6px; }
+.kick-auth .kick-expired + .link-btn { margin-left: 0; }
